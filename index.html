@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decodificador de texto Unicode</title>
+<style>
+  :root {
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --border: #e4e0da;
+    --text: #1f1d1b;
+    --muted: #6b655c;
+    --accent: #b5542c;
+    --accent-hover: #9c4522;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 16px;
+  }
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 6px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.95rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .col label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 6px;
+  }
+  textarea {
+    width: 100%;
+    height: 360px;
+    resize: vertical;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0;
+    flex-wrap: wrap;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .primary {
+    background: var(--accent);
+    color: white;
+  }
+  .primary:hover { background: var(--accent-hover); }
+  .secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .secondary:hover { background: #f1efeb; }
+  .status {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 6px;
+    min-height: 18px;
+  }
+  footer {
+    margin-top: 32px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Decodificador de texto Unicode</h1>
+  <p class="sub">Pega texto con secuencias tipo <code>بطار...</code> o JSON escapado y conviértelo a texto legible.</p>
+
+  <div class="grid">
+    <div class="col">
+      <label for="input">Texto original</label>
+      <textarea id="input" placeholder="Pega aquí tu texto con بط... "></textarea>
+    </div>
+    <div class="col">
+      <label for="output">Resultado</label>
+      <textarea id="output" placeholder="Aquí aparecerá el texto decodificado" readonly></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="decodeBtn">Decodificar</button>
+    <button class="secondary" id="copyBtn">Copiar resultado</button>
+    <button class="secondary" id="clearBtn">Limpiar</button>
+  </div>
+  <div class="status" id="status"></div>
+
+  <footer>Decodificador de texto Unicode</footer>
+</div>
+
+<script>
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+const status = document.getElementById('status');
+
+function decodeUnicode(text) {
+  // Intento 1: si es JSON válido (cadena u objeto), usar JSON.parse para manejar \n, \", \u, etc.
+  try {
+    const trimmed = text.trim();
+    const parsed = JSON.parse(trimmed);
+    if (typeof parsed === 'string') return parsed;
+    return JSON.stringify(parsed, null, 2);
+  } catch (e) {
+    // Intento 2: reemplazo directo de \uXXXX
+    return text.replace(/\\u([0-9a-fA-F]{4})/g, (match, grp) => {
+      return String.fromCharCode(parseInt(grp, 16));
+    });
+  }
+}
+
+document.getElementById('decodeBtn').addEventListener('click', () => {
+  const text = input.value;
+  if (!text.trim()) {
+    status.textContent = 'Pega algo de texto primero.';
+    return;
+  }
+  try {
+    output.value = decodeUnicode(text);
+    status.textContent = 'Decodificado correctamente.';
+  } catch (e) {
+    status.textContent = 'Error al decodificar: ' + e.message;
+  }
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  if (!output.value) {
+    status.textContent = 'No hay resultado para copiar.';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(output.value);
+    status.textContent = 'Copiado al portapapeles.';
+  } catch (e) {
+    status.textContent = 'No se pudo copiar automáticamente; selecciona y copia manualmente.';
+  }
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  input.value = '';
+  output.value = '';
+  status.textContent = '';
+});
+</script>
+</body>
+</html>
