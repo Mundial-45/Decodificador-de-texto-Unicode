@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horarios de oración mundiales (métodos MAWAQIT)</title>
+<style>
+  :root {
+    --bg: #faf9f7; --surface: #fff; --border: #e4e0da; --text: #1f1d1b;
+    --muted: #6b655c; --accent: #b5542c; --accent-hover: #9c4522; --soft: #f1efe9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); padding: 28px 16px; line-height: 1.5; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 18px; font-size: .93rem; }
+  .backlink { display: inline-block; margin-bottom: 14px; font-size: .85rem; color: var(--accent); text-decoration: none; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: .92rem; background: #fff; color: var(--text); }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  button { border: none; border-radius: 8px; padding: 9px 16px; font-size: .88rem; font-weight: 600; cursor: pointer; }
+  .primary { background: var(--accent); color: #fff; } .primary:hover { background: var(--accent-hover); }
+  .secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .secondary:hover { background: var(--soft); }
+  .searchrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .searchrow input { flex: 1; min-width: 180px; }
+  #results-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  #results-list li { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;
+    cursor: pointer; font-size: .9rem; background: #fff; }
+  #results-list li:hover { background: var(--soft); }
+  .place { font-weight: 700; }
+  .meta { color: var(--muted); font-size: .82rem; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  td.time { font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: right; }
+  td.adj input { width: 70px; padding: 5px 6px; }
+  tr.minor td { color: var(--muted); }
+  tr.minor td.time { font-size: 1rem; font-weight: 600; }
+  .note { background: #fdf4e8; border: 1px solid #ecd9ae; border-radius: 10px; padding: 12px 14px;
+    font-size: .84rem; color: #5c4418; margin-bottom: 16px; }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .hidden { display: none; }
+  footer { font-size: .78rem; color: var(--muted); margin-top: 20px; }
+  footer a { color: var(--accent); }
+  .angles { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="backlink" href="index.html">&larr; Decodificador de texto Unicode</a>
+  <h1>Horarios de oración en cualquier lugar del mundo</h1>
+  <p class="sub">Con los mismos métodos y ángulos que ofrece MAWAQIT a las mezquitas, más ajustes en minutos para igualar los de tu mezquita.</p>
+
+  <div class="note">
+    MAWAQIT no impone un único cálculo: cada mezquita elige un método (ángulos de Fajr e Isha), o introduce su propio calendario, y puede añadir ajustes en minutos.
+    Para obtener <strong>exactamente</strong> los horarios de tu mezquita, elige el método que ella use y, si hace falta, ajusta los minutos hasta que coincidan con su pantalla MAWAQIT.
+    Esta página no se conecta a MAWAQIT: calcula los horarios con las mismas fórmulas astronómicas.
+  </div>
+
+  <div class="card">
+    <h2>1. Lugar</h2>
+    <div class="searchrow">
+      <input id="q" type="text" placeholder="Ciudad (ej. Lyon, Casablanca, Estambul, Yakarta…)" autocomplete="off">
+      <button class="primary" id="btnSearch">Buscar</button>
+      <button class="secondary" id="btnGeo">Mi ubicación</button>
+    </div>
+    <ul id="results-list"></ul>
+    <div id="place-box" class="hidden" style="margin-top:12px">
+      <span class="place" id="place-name"></span><br>
+      <span class="meta" id="place-meta"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Método de cálculo</h2>
+    <div class="row">
+      <div>
+        <label for="method">Método (como en MAWAQIT)</label>
+        <select id="method"></select>
+        <div class="hint" id="method-hint"></div>
+      </div>
+      <div>
+        <label for="asr">Asr</label>
+        <select id="asr">
+          <option value="standard">Malikí / Shafi'i / Hanbalí (sombra = 1×)</option>
+          <option value="hanafi">Hanafí (sombra = 2×)</option>
+        </select>
+      </div>
+      <div>
+        <label for="highlats">Latitudes altas</label>
+        <select id="highlats">
+          <option value="angle">Basado en el ángulo</option>
+          <option value="middle">Mitad de la noche</option>
+          <option value="seventh">Un séptimo de la noche</option>
+          <option value="none">Sin corrección</option>
+        </select>
+      </div>
+      <div>
+        <label for="date">Fecha</label>
+        <input id="date" type="date">
+      </div>
+    </div>
+    <div class="row angles hidden" id="custom-angles">
+      <div><label for="cfajr">Ángulo Fajr (°)</label><input id="cfajr" type="number" step="0.1" value="18"></div>
+      <div><label for="cisha">Ángulo Isha (°)</label><input id="cisha" type="number" step="0.1" value="17"></div>
+      <div><label for="cishamin">Isha: minutos tras Maghrib (0 = usar ángulo)</label><input id="cishamin" type="number" step="1" value="0"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Horarios</h2>
+    <div id="empty" class="meta">Elige un lugar para ver los horarios.</div>
+    <table id="tbl" class="hidden">
+      <thead><tr><th>Oración</th><th>Ajuste (min)</th><th style="text-align:right">Hora</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="hint hidden" id="qibla"></div>
+    <div class="hint hidden" id="tzinfo"></div>
+    <div style="margin-top:12px" class="hidden" id="actions">
+      <button class="secondary" id="btnCopy">Copiar horarios</button>
+    </div>
+  </div>
+
+  <footer>
+    Métodos y ángulos según el <a href="https://help.mawaqit.net/en/articles/9047426-why-are-prayer-times-different-from-one-mosque-to-another" target="_blank" rel="noopener">centro de ayuda de MAWAQIT</a>.
+    Búsqueda de lugares: <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo Geocoding</a>.
+    Orientativo: en caso de duda, prevalece el horario de tu mezquita.
+  </footer>
+</div>
+
+<script src="prayer-times.js"></script>
+<script>
+(function () {
+  var PT = window.PrayerTimes;
+  var $ = function (id) { return document.getElementById(id); };
+  var place = null;
+  var lastText = '';
+
+  // Sugerencia de método por país (solo una sugerencia inicial)
+  var COUNTRY_METHOD = { FR: 'france', BE: 'france', DZ: 'ministry', MA: 'ministry', TN: 'ministry', TR: 'ministry',
+    SA: 'ummqura', EG: 'egypt', PK: 'karachi', IN: 'karachi', BD: 'karachi', KW: 'kuwait', IR: 'tehran',
+    RU: 'russia', US: 'isna', CA: 'isna' };
+
+  var PRAYERS = [
+    { key: 'fajr', label: 'Fajr' },
+    { key: 'sunrise', label: 'Salida del sol (Chourouq)', minor: true },
+    { key: 'dhuhr', label: 'Dhuhr' },
+    { key: 'asr', label: 'Asr' },
+    { key: 'maghrib', label: 'Maghrib' },
+    { key: 'isha', label: 'Isha' },
+    { key: 'midnight', label: 'Mitad de la noche', minor: true },
+    { key: 'lastThird', label: 'Último tercio de la noche', minor: true }
+  ];
+
+  // ---- Estado persistente ligero ----
+  var STORE = 'horarios-oracion-v1';
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state())); } catch (e) {}
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; }
+  }
+  function state() {
+    var adj = {};
+    PRAYERS.forEach(function (p) { var el = $('adj-' + p.key); if (el) adj[p.key] = parseInt(el.value, 10) || 0; });
+    return { place: place, method: $('method').value, asr: $('asr').value, highlats: $('highlats').value,
+      cfajr: $('cfajr').value, cisha: $('cisha').value, cishamin: $('cishamin').value, adj: adj };
+  }
+
+  // ---- UI inicial ----
+  var msel = $('method');
+  Object.keys(PT.METHODS).forEach(function (k) {
+    var o = document.createElement('option'); o.value = k; o.textContent = PT.METHODS[k].name; msel.appendChild(o);
+  });
+  var tb = $('tbody');
+  PRAYERS.forEach(function (p) {
+    var tr = document.createElement('tr'); if (p.minor) tr.className = 'minor';
+    var td1 = document.createElement('td'); td1.textContent = p.label;
+    var td2 = document.createElement('td'); td2.className = 'adj';
+    if (!p.minor || p.key === 'sunrise') {
+      var inp = document.createElement('input'); inp.type = 'number'; inp.step = '1'; inp.value = '0'; inp.id = 'adj-' + p.key;
+      inp.addEventListener('input', function () { render(); save(); });
+      td2.appendChild(inp);
+    }
+    var td3 = document.createElement('td'); td3.className = 'time'; td3.id = 't-' + p.key; td3.textContent = '--:--';
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tb.appendChild(tr);
+  });
+
+  var today = new Date();
+  $('date').value = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+  // Restaurar ajustes guardados
+  var saved = load();
+  if (saved) {
+    if (saved.method) msel.value = saved.method;
+    if (saved.asr) $('asr').value = saved.asr;
+    if (saved.highlats) $('highlats').value = saved.highlats;
+    if (saved.cfajr) $('cfajr').value = saved.cfajr;
+    if (saved.cisha) $('cisha').value = saved.cisha;
+    if (saved.cishamin) $('cishamin').value = saved.cishamin;
+    if (saved.adj) Object.keys(saved.adj).forEach(function (k) { var el = $('adj-' + k); if (el) el.value = saved.adj[k]; });
+    if (saved.place) setPlace(saved.place, false);
+  }
+  updateMethodUI();
+
+  // ---- Búsqueda de lugares ----
+  function search() {
+    var q = $('q').value.trim();
+    if (!q) return;
+    var ul = $('results-list'); ul.textContent = '';
+    var li = document.createElement('li'); li.textContent = 'Buscando…'; ul.appendChild(li);
+    fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=es&format=json&name=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        ul.textContent = '';
+        if (!d.results || !d.results.length) { var n = document.createElement('li'); n.textContent = 'Sin resultados.'; ul.appendChild(n); return; }
+        d.results.forEach(function (r) {
+          var li = document.createElement('li');
+          var name = document.createElement('span'); name.className = 'place'; name.textContent = r.name;
+          var meta = document.createElement('span'); meta.className = 'meta';
+          meta.textContent = ' · ' + [r.admin1, r.country].filter(Boolean).join(', ') + ' · ' + r.timezone;
+          li.appendChild(name); li.appendChild(meta);
+          li.addEventListener('click', function () {
+            setPlace({ name: r.name, region: [r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lng: r.longitude,
+              tz: r.timezone, cc: r.country_code }, true);
+            ul.textContent = '';
+          });
+          ul.appendChild(li);
+        });
+      })
+      .catch(function () { ul.textContent = ''; var n = document.createElement('li'); n.textContent = 'No se pudo buscar (sin conexión).'; ul.appendChild(n); });
+  }
+  $('btnSearch').addEventListener('click', search);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+
+  $('btnGeo').addEventListener('click', function () {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function (p) {
+      setPlace({ name: 'Mi ubicación', region: p.coords.latitude.toFixed(3) + ', ' + p.coords.longitude.toFixed(3),
+        lat: p.coords.latitude, lng: p.coords.longitude, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, cc: null }, true);
+    }, function () { alert('No se pudo obtener la ubicación.'); });
+  });
+
+  function setPlace(p, suggest) {
+    place = p;
+    $('place-box').classList.remove('hidden');
+    $('place-name').textContent = p.name;
+    $('place-meta').textContent = p.region + ' · lat ' + p.lat.toFixed(3) + ', lon ' + p.lng.toFixed(3) + ' · ' + p.tz;
+    if (suggest && p.cc && COUNTRY_METHOD[p.cc]) msel.value = COUNTRY_METHOD[p.cc];
+    else if (suggest) msel.value = 'mwl';
+    updateMethodUI(); render(); save();
+  }
+
+  function updateMethodUI() {
+    var m = PT.METHODS[msel.value];
+    $('custom-angles').classList.toggle('hidden', msel.value !== 'custom');
+    var txt = msel.value === 'custom' ? '' :
+      'Fajr ' + m.fajr + '° · Isha ' + (m.ishaMin ? m.ishaMin + ' min tras Maghrib' : m.isha + '°');
+    $('method-hint').textContent = txt + (msel.value === 'custom' ? '' : ' — preseleccionado según el país; cámbialo por el de tu mezquita.');
+  }
+
+  // ---- Zona horaria: desfase UTC (horas) para una fecha ----
+  function tzOffsetHours(tz, y, m, d) {
+    var ref = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+      day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(ref);
+    var v = {}; parts.forEach(function (p) { if (p.type !== 'literal') v[p.type] = parseInt(p.value, 10); });
+    var asUTC = Date.UTC(v.year, v.month - 1, v.day, v.hour, v.minute, v.second);
+    return (asUTC - ref.getTime()) / 3600000;
+  }
+
+  function fmt(h) {
+    if (h == null || isNaN(h)) return '--:--';
+    var m = Math.round(h * 60); m = ((m % 1440) + 1440) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  }
+
+  // ---- Cálculo y pintado ----
+  function render() {
+    if (!place) return;
+    var dv = $('date').value.split('-').map(Number);
+    if (dv.length < 3 || isNaN(dv[0])) return;
+    var m = PT.METHODS[msel.value];
+    var fajrA = m.fajr, ishaA = m.isha, ishaMin = m.ishaMin || 0;
+    if (msel.value === 'custom') {
+      fajrA = parseFloat($('cfajr').value) || 18; ishaA = parseFloat($('cisha').value) || 17;
+      ishaMin = parseInt($('cishamin').value, 10) || 0;
+    }
+    var tz;
+    try { tz = tzOffsetHours(place.tz, dv[0], dv[1], dv[2]); } catch (e) { tz = Math.round(place.lng / 15); }
+    var r = PT.compute({ lat: place.lat, lng: place.lng, tz: tz, year: dv[0], month: dv[1], day: dv[2],
+      fajrAngle: fajrA, ishaAngle: ishaA, ishaMinutes: ishaMin, asr: $('asr').value, highLats: $('highlats').value });
+
+    var lines = [place.name + ' — ' + $('date').value + ' — ' + m.name];
+    var vals = {};
+    PRAYERS.forEach(function (p) {
+      var adjEl = $('adj-' + p.key);
+      var adj = adjEl ? (parseInt(adjEl.value, 10) || 0) : 0;
+      var h = r[p.key];
+      if (h != null && !isNaN(h)) h += adj / 60;
+      vals[p.key] = h;
+    });
+    // Medianoche y último tercio se derivan de Maghrib y Fajr ya ajustados
+    if (!isNaN(vals.maghrib) && !isNaN(vals.fajr)) {
+      var nl = ((vals.fajr - vals.maghrib) % 24 + 24) % 24;
+      vals.midnight = vals.maghrib + nl / 2;
+      vals.lastThird = vals.maghrib + (2 * nl) / 3;
+    }
+    PRAYERS.forEach(function (p) {
+      $('t-' + p.key).textContent = fmt(vals[p.key]);
+      lines.push(p.label + ': ' + fmt(vals[p.key]));
+    });
+    lastText = lines.join('\n');
+
+    $('empty').classList.add('hidden');
+    $('tbl').classList.remove('hidden');
+    $('actions').classList.remove('hidden');
+    var q = $('qibla'); q.classList.remove('hidden');
+    q.textContent = 'Qibla: ' + PT.qibla(place.lat, place.lng).toFixed(1) + '° desde el norte (sentido horario).';
+    var ti = $('tzinfo'); ti.classList.remove('hidden');
+    ti.textContent = 'Hora local de ' + place.tz + ' (UTC' + (tz >= 0 ? '+' : '') + tz + ' en esa fecha).' +
+      (isNaN(r.fajr) || isNaN(r.isha) ? ' Aviso: en esta latitud/fecha el sol no alcanza ese ángulo; revisa la opción de latitudes altas.' : '');
+  }
+
+  ['method', 'asr', 'highlats', 'date', 'cfajr', 'cisha', 'cishamin'].forEach(function (id) {
+    $(id).addEventListener('input', function () { if (id === 'method') updateMethodUI(); render(); save(); });
+  });
+
+  $('btnCopy').addEventListener('click', function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(lastText).then(function () { $('btnCopy').textContent = 'Copiado ✓'; setTimeout(function () { $('btnCopy').textContent = 'Copiar horarios'; }, 1500); });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
