@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotes de cartuchos vacíos</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2330; --mute:#6b7385; --line:#e2e5ec; --ok:#1f8f4e; --okbg:#e5f6ec; --warn:#b36b00; --warnbg:#fff3dd; --acc:#2456d6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 14px 60px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  h2 { font-size:1.1rem; margin:26px 0 10px; }
+  p.sub { color:var(--mute); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { display:flex; flex-direction:column; font-size:.85rem; color:var(--mute); gap:4px; }
+  input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=number] { width:90px; }
+  #modelo { width:230px; }
+  button { cursor:pointer; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.sm { padding:3px 9px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); font-size:.93rem; }
+  th { color:var(--mute); font-weight:600; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .lote { border-left:5px solid var(--ok); }
+  .lote.espera { border-left-color:var(--warn); }
+  .lote h3 { margin:0 0 2px; font-size:1.05rem; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:.8rem; font-weight:600; }
+  .badge.ok { background:var(--okbg); color:var(--ok); }
+  .badge.espera { background:var(--warnbg); color:var(--warn); }
+  .mute { color:var(--mute); font-size:.88rem; }
+  a { color:var(--acc); }
+  .empty { color:var(--mute); padding:8px 0; }
+  .tot { font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lotes de cartuchos vacíos</h1>
+  <p class="sub">Anota lo que tienes. Cada cartucho se asigna a la web que mejor lo paga y se arman lotes dentro de tu rango de importe. Los datos se guardan solo en este navegador.</p>
+
+  <div class="card">
+    <div class="row">
+      <label>Modelo
+        <input id="modelo" list="lista" placeholder="Ej. HP 303 Noir" autocomplete="off">
+        <datalist id="lista"></datalist>
+      </label>
+      <label>Cantidad <input id="cant" type="number" min="1" value="1"></label>
+      <button class="pri" id="add">Añadir</button>
+      <span style="flex:1"></span>
+      <label>Lote mínimo (€) <input id="min" type="number" min="0" step="1" value="30"></label>
+      <label>Lote máximo (€) <input id="max" type="number" min="1" step="1" value="50"></label>
+    </div>
+  </div>
+
+  <h2>Mi stock</h2>
+  <div class="card" id="stock"></div>
+
+  <h2>Lotes propuestos</h2>
+  <div id="lotes"></div>
+
+  <h2>Enviados</h2>
+  <div class="card" id="hist"></div>
+
+  <p class="mute">Precios de <a href="comparacion-cartuchos.html">la tabla comparativa</a> (consultados el 08/12/2026). Pueden cambiar: confirma el precio en la web antes de enviar. Algunas webs pueden exigir un mínimo de unidades o un importe propio, que aquí no se tiene en cuenta.</p>
+</div>
+
+<script>
+const SITES = [
+  ["Selecteo", "https://www.selecteo.fr/liste-rachat"],
+  ["Cartouche-Vide", "https://www.cartouche-vide.fr/calculer-mes-gains"],
+  ["France Cartouches", "https://www.francecartouches.fr/calculateur-vente-cartouche-vide/"],
+  ["Rachat de Cartouches", "https://www.rachatdecartouches.com/telechargement/"],
+  ["RecyCartouche", "https://www.recycartouche.com/marques/hp"],
+  ["Euros-Cartouches", "https://euros-cartouches.fr/rachat-cartouche-encre-vide/tarif-de-rachat-cartouches-vides"],
+  ["Cynkle", "https://cynkle.fr/calculez-vos-gains/?brand=212"]
+];
+const hpData = [
+  ["HP 15 Noir",            1.80, 3.00, null, 3.00, null, 3.00, 3.00],
+  ["HP 21 / 21XL Noir",     0.10, 0.05, null, null, null, 0.05, 0.05],
+  ["HP 22 / 22XL Couleur",  0.90, 0.30, null, null, null, 0.30, 0.50],
+  ["HP 45 Noir",            1.80, 3.20, null, 3.00, null, null, 3.50],
+  ["HP 56 Noir",            0.05, null, null, null, null, null, null],
+  ["HP 57 Couleur",         0.20, 0.50, null, null, null, null, 1.00],
+  ["HP 62 Noir",            3.20, 3.00, null, 3.00, 3.00, null, 3.15],
+  ["HP 62XL Noir",          3.40, 3.00, null, 3.00, 3.00, null, 3.15],
+  ["HP 300 Noir",           1.50, 1.00, 1.80, null, 1.90, null, 1.80],
+  ["HP 300XL Noir",         1.80, 1.00, 1.80, 1.00, 1.90, 1.50, 1.80],
+  ["HP 301 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, null, 3.25],
+  ["HP 301XL Noir",         3.10, 3.00, 3.00, 2.00, 3.00, null, 3.25],
+  ["HP 302 Noir",           3.10, 3.00, 3.00, 1.80, 3.50, null, 3.25],
+  ["HP 302XL Noir",         3.10, 3.00, 3.00, 1.80, 3.50, null, 3.25],
+  ["HP 303 Noir",           3.10, 3.00, 3.15, 3.00, 3.50, 2.60, 3.15],
+  ["HP 303XL Noir",         3.10, 3.00, 3.15, 3.00, 3.50, null, 3.15],
+  ["HP 304 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, 2.60, 3.25],
+  ["HP 304XL Noir",         3.10, 3.00, 3.00, 1.80, 3.00, null, 3.25],
+  ["HP 305 Noir",           2.50, 2.00, 3.00, 2.00, 3.30, null, 3.00],
+  ["HP 305XL Noir",         2.50, 2.00, 3.00, 2.00, 3.30, null, 3.00],
+  ["HP 307 Noir",           null, 2.00, null, null, 2.40, null, null],
+  ["HP 307XL Noir",         2.20, 2.00, null, 2.00, 2.40, null, 2.00],
+  ["HP 308 Noir",           3.80, 3.50, null, null, 3.90, null, 3.50],
+  ["HP 650 Noir",           0.50, null, null, 1.00, 0.50, null, null],
+  ["HP 901 Noir",           1.50, 1.40, null, 1.00, 1.00, null, 1.80],
+  ["HP 901XL Noir",         1.50, 1.40, null, 1.00, 1.00, null, 1.80],
+  ["HP 963XL Noir",         0.30, 0.10, null, 0.30, 0.30, null, 0.20],
+];
+
+const canonData = [
+  ["Canon PG-37",   0.10, 0.01, 0.01, 0.50, 0.00, null, 0.00],
+  ["Canon CL-38",   0.10, 0.01, 0.01, 0.50, 0.00, null, 0.00],
+  ["Canon PG-40",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
+  ["Canon CL-41",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
+  ["Canon PG-50",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
+  ["Canon CL-51",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
+  ["Canon PG-510",  1.20, 1.00, 1.00, 1.00, 1.00, 1.10, 0.80],
+  ["Canon CL-511",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
+  ["Canon PG-512",  1.00, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
+  ["Canon CL-513",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
+  ["Canon PG-540",       1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
+  ["Canon PG-540XL",     1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
+  ["Canon CL-541",       1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
+  ["Canon CL-541XL",     1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
+  ["Canon PG-545",       1.00, 1.00, 1.30, 1.00, 1.50, null, 1.25],
+  ["Canon PG-545XL",     1.00, 1.00, 1.30, 1.50, 1.50, null, 1.25],
+  ["Canon CL-546",       1.50, 1.30, 1.30, 3.00, 3.00, null, 1.25],
+  ["Canon CL-546XL",     1.60, 1.30, 1.30, 3.00, 3.00, null, 1.25],
+  ["Canon PG-560",       1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
+  ["Canon PG-560XL",     1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
+  ["Canon CL-561",       1.20, 1.20, 1.30, 1.50, 3.00, null, 1.25],
+  ["Canon CL-561XL",     1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
+  ["Canon PG-575",       1.00, 1.00, 1.00, 1.80, 1.50, null, 1.25],
+  ["Canon PG-575XL",     1.00, 1.00, 1.10, 2.00, 1.50, null, 1.25],
+  ["Canon CL-576",       1.80, 1.30, 1.30, 1.50, 3.00, null, 1.25],
+  ["Canon CL-576XL",     1.80, 1.30, 1.30, 2.00, 3.00, null, 1.25],
+  ["Canon PG-585",       4.20, 4.00, 5.50, 4.00, 5.00, null, 5.00],
+  ["Canon PG-585XL",     4.20, 4.00, 5.50, 4.50, 5.00, null, 5.00],
+  ["Canon CL-586",       4.20, 4.00, 5.50, 4.00, 5.00, null, 5.00],
+  ["Canon CL-586XL",     4.20, 4.00, 5.50, 5.00, 5.00, null, 5.00],
+  ["Canon PG-595",       4.20, 4.00, 5.00, 5.00, 8.00, null, 5.00],
+  ["Canon PG-595XL",     8.50, 8.50, 5.00, null, 8.00, null, 8.50],
+];
+
+
+const BEST = {};
+[...hpData, ...canonData].forEach(([name, ...p]) => {
+  let bi = -1, bv = 0;
+  p.forEach((v, i) => { if (v != null && v > bv) { bv = v; bi = i; } });
+  BEST[name] = bi < 0 ? null : { site: bi, price: bv };
+});
+
+const KEY = 'lotes-cartuchos-v1';
+let state = { stock: {}, hist: [], min: 30, max: 50 };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+const eur = n => n.toFixed(2).replace('.', ',') + ' €';
+const $ = id => document.getElementById(id);
+
+function buildLots() {
+  const min = state.min, max = state.max;
+  const bySite = {};
+  Object.entries(state.stock).forEach(([m, q]) => {
+    const b = BEST[m];
+    if (!b || q <= 0) return;
+    (bySite[b.site] = bySite[b.site] || []).push({ m, q, price: b.price });
+  });
+  const lots = [];
+  Object.entries(bySite).forEach(([si, items]) => {
+    const units = [];
+    items.sort((a, b) => b.price - a.price).forEach(it => { for (let i = 0; i < it.q; i++) units.push(it); });
+    const batches = [];
+    let cur = [], tot = 0;
+    units.forEach(u => {
+      if (cur.length && tot + u.price > max + 1e-9) { batches.push(cur); cur = []; tot = 0; }
+      cur.push(u); tot += u.price;
+    });
+    if (cur.length) batches.push(cur);
+    // si el último no llega al mínimo, intenta pasarle unidades baratas del anterior
+    if (batches.length > 1) {
+      const last = batches[batches.length - 1], prev = batches[batches.length - 2];
+      const sum = b => b.reduce((s, u) => s + u.price, 0);
+      while (sum(last) < min && prev.length > 1) {
+        const u = prev[prev.length - 1];
+        if (sum(prev) - u.price < min) break;
+        prev.pop(); last.push(u);
+      }
+    }
+    batches.forEach(b => {
+      const counts = {};
+      b.forEach(u => { counts[u.m] = (counts[u.m] || 0) + 1; });
+      const total = b.reduce((s, u) => s + u.price, 0);
+      lots.push({ site: +si, counts, total, units: b.length, ready: total >= min - 1e-9 });
+    });
+  });
+  return lots.sort((a, b) => (b.ready - a.ready) || (b.total - a.total));
+}
+
+function render() {
+  $('min').value = state.min; $('max').value = state.max;
+
+  const rows = Object.entries(state.stock).filter(([, q]) => q > 0).sort();
+  let html = '';
+  if (!rows.length) html = '<div class="empty">Todavía no hay nada. Añade un modelo arriba.</div>';
+  else {
+    let total = 0, n = 0;
+    html = '<table><thead><tr><th>Modelo</th><th class="num">Cant.</th><th>Mejor web</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>';
+    rows.forEach(([m, q]) => {
+      const b = BEST[m];
+      const sub = b ? b.price * q : 0; total += sub; n += q;
+      html += '<tr><td>' + m + '</td><td class="num">' + q + '</td><td>' + (b ? SITES[b.site][0] : '<span class="mute">sin precio</span>') +
+        '</td><td class="num">' + (b ? eur(b.price) : '—') + '</td><td class="num">' + eur(sub) + '</td><td class="num">' +
+        '<button class="sm" data-m="' + m + '" data-d="-1">−</button> <button class="sm" data-m="' + m + '" data-d="1">+</button> ' +
+        '<button class="sm" data-m="' + m + '" data-d="del">✕</button></td></tr>';
+    });
+    html += '<tr><td class="tot">Total</td><td class="num tot">' + n + '</td><td></td><td></td><td class="num tot">' + eur(total) + '</td><td></td></tr></tbody></table>';
+  }
+  $('stock').innerHTML = html;
+
+  const lots = buildLots();
+  let lh = '';
+  if (!lots.length) lh = '<div class="card empty">Sin lotes aún.</div>';
+  lots.forEach((l, i) => {
+    const detail = Object.entries(l.counts).map(([m, q]) => q + ' × ' + m).join(', ');
+    lh += '<div class="card lote' + (l.ready ? '' : ' espera') + '"><div class="row"><div style="flex:1"><h3>' +
+      '<a href="' + SITES[l.site][1] + '" target="_blank" rel="noopener">' + SITES[l.site][0] + '</a> · ' + eur(l.total) + ' · ' + l.units + ' uds.</h3>' +
+      '<div class="mute">' + detail + '</div></div>' +
+      (l.ready ? '<span class="badge ok">Listo para enviar</span><button data-send="' + i + '">Marcar como enviado</button>'
+               : '<span class="badge espera">Faltan ' + eur(state.min - l.total) + '</span>') +
+      '</div></div>';
+  });
+  $('lotes').innerHTML = lh;
+  window._lots = lots;
+
+  let hh = '';
+  if (!state.hist.length) hh = '<div class="empty">Aún no has marcado ningún lote como enviado.</div>';
+  else {
+    const t = state.hist.reduce((s, h) => s + h.total, 0);
+    hh = '<table><thead><tr><th>Fecha</th><th>Web</th><th>Contenido</th><th class="num">Importe</th></tr></thead><tbody>';
+    state.hist.slice().reverse().forEach(h => {
+      hh += '<tr><td>' + h.date + '</td><td>' + h.site + '</td><td>' + h.detail + '</td><td class="num">' + eur(h.total) + '</td></tr>';
+    });
+    hh += '<tr><td class="tot" colspan="3">Total enviado</td><td class="num tot">' + eur(t) + '</td></tr></tbody></table>';
+  }
+  $('hist').innerHTML = hh;
+}
+
+const dl = $('lista');
+Object.keys(BEST).forEach(m => { const o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+
+function norm(s) { return s.toLowerCase().replace(/\s+/g, ' ').trim(); }
+$('add').onclick = () => {
+  const raw = norm($('modelo').value);
+  const q = Math.max(1, parseInt($('cant').value, 10) || 1);
+  if (!raw) return;
+  const names = Object.keys(BEST);
+  let m = names.find(n => norm(n) === raw);
+  if (!m) { const c = names.filter(n => norm(n).includes(raw)); if (c.length === 1) m = c[0]; }
+  if (!m) { alert('Modelo no encontrado en la tabla de precios. Elige uno de la lista desplegable.'); return; }
+  state.stock[m] = (state.stock[m] || 0) + q;
+  $('modelo').value = ''; $('cant').value = 1;
+  save(); render(); $('modelo').focus();
+};
+$('modelo').addEventListener('keydown', e => { if (e.key === 'Enter') $('add').click(); });
+$('min').onchange = () => { state.min = Math.max(0, +$('min').value || 0); save(); render(); };
+$('max').onchange = () => { state.max = Math.max(1, +$('max').value || 50); save(); render(); };
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.m) {
+    const m = t.dataset.m;
+    if (t.dataset.d === 'del') delete state.stock[m];
+    else { state.stock[m] = (state.stock[m] || 0) + (+t.dataset.d); if (state.stock[m] <= 0) delete state.stock[m]; }
+    save(); render();
+  } else if (t.dataset.send !== undefined) {
+    const l = window._lots[+t.dataset.send];
+    if (!confirm('¿Marcar este lote como enviado a ' + SITES[l.site][0] + ' (' + eur(l.total) + ')? Se descontará de tu stock.')) return;
+    Object.entries(l.counts).forEach(([m, q]) => { state.stock[m] -= q; if (state.stock[m] <= 0) delete state.stock[m]; });
+    state.hist.push({ date: new Date().toLocaleDateString('es-ES'), site: SITES[l.site][0],
+      detail: Object.entries(l.counts).map(([m, q]) => q + ' × ' + m).join(', '), total: l.total });
+    save(); render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
