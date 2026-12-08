@@ -59,7 +59,7 @@
     var jd = julian(o.year, o.month, o.day) - o.lng / (15 * 24);
     var sunriseAngle = o.sunriseAngle != null ? o.sunriseAngle : 0.833;
 
-    function pos(t) { return sunPosition(jd + t / 24); }
+    function pos(t) { return sunPosition(jd + (o.noonSun === false ? t : 12) / 24); }
     function midDay(t) { return fixHour(12 - pos(t).eqt); }
     function angleTime(angle, t, ccw) {
       var decl = pos(t).decl;
