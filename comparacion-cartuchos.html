@@ -140,6 +140,7 @@
           <th>France Cartouches</th>
           <th>Rachat de Cartouches</th>
           <th>RecyCartouche</th>
+          <th>Euros-Cartouches</th>
         </tr>
       </thead>
       <tbody>
@@ -159,6 +160,7 @@
           <th>France Cartouches</th>
           <th>Rachat de Cartouches</th>
           <th>RecyCartouche</th>
+          <th>Euros-Cartouches</th>
         </tr>
       </thead>
       <tbody>
@@ -174,6 +176,7 @@
       <li><a href="https://www.francecartouches.fr/calculateur-vente-cartouche-vide/" target="_blank" rel="noopener">francecartouches.fr/calculateur-vente-cartouche-vide</a></li>
       <li><a href="https://www.rachatdecartouches.com/telechargement/" target="_blank" rel="noopener">rachatdecartouches.com/telechargement</a></li>
       <li><a href="https://www.recycartouche.com/marques/hp" target="_blank" rel="noopener">recycartouche.com/marques/hp</a> y <a href="https://www.recycartouche.com/marques/canon" target="_blank" rel="noopener">recycartouche.com/marques/canon</a></li>
+      <li><a href="https://euros-cartouches.fr/rachat-cartouche-encre-vide/tarif-de-rachat-cartouches-vides" target="_blank" rel="noopener">euros-cartouches.fr/tarif-de-rachat-cartouches-vides</a> (lista parcial: su página solo expone algunas referencias sin pasar por su calculadora interactiva)</li>
     </ul>
   </div>
 
@@ -185,68 +188,68 @@
 <script>
 // value: number or null (no disponible / no aceptado en los datos consultados)
 const hpData = [
-  ["HP 15 Noir",            1.80, 3.00, null, 3.00, null],
-  ["HP 21 / 21XL Noir",     0.10, 0.05, null, null, null],
-  ["HP 22 / 22XL Couleur",  0.90, 0.30, null, null, null],
-  ["HP 45 Noir",            1.80, 3.20, null, 3.00, null],
-  ["HP 56 Noir",            0.05, null, null, null, null],
-  ["HP 57 Couleur",         0.20, 0.50, null, null, null],
-  ["HP 62 Noir",            3.20, 3.00, null, 3.00, 3.00],
-  ["HP 62XL Noir",          3.40, 3.00, null, 3.00, 3.00],
-  ["HP 300 Noir",           1.50, 1.00, 1.80, null, 1.90],
-  ["HP 300XL Noir",         1.80, 1.00, 1.80, 1.00, 1.90],
-  ["HP 301 Noir",           3.10, 3.00, 3.00, 1.80, 3.00],
-  ["HP 301XL Noir",         3.10, 3.00, 3.00, 2.00, 3.00],
-  ["HP 302 Noir",           3.10, 3.00, 3.00, 1.80, 3.50],
-  ["HP 302XL Noir",         3.10, 3.00, 3.00, 1.80, 3.50],
-  ["HP 303 Noir",           3.10, 3.00, 3.15, 3.00, 3.50],
-  ["HP 303XL Noir",         3.10, 3.00, 3.15, 3.00, 3.50],
-  ["HP 304 Noir",           3.10, 3.00, 3.00, 1.80, 3.00],
-  ["HP 304XL Noir",         3.10, 3.00, 3.00, 1.80, 3.00],
-  ["HP 305 Noir",           2.50, 2.00, 3.00, 2.00, 3.30],
-  ["HP 305XL Noir",         2.50, 2.00, 3.00, 2.00, 3.30],
-  ["HP 307 Noir",           null, 2.00, null, null, 2.40],
-  ["HP 307XL Noir",         2.20, 2.00, null, 2.00, 2.40],
-  ["HP 308 Noir",           3.80, 3.50, null, null, 3.90],
-  ["HP 650 Noir",           0.50, null, null, 1.00, 0.50],
-  ["HP 901 Noir",           1.50, 1.40, null, 1.00, 1.00],
-  ["HP 901XL Noir",         1.50, 1.40, null, 1.00, 1.00],
-  ["HP 963XL Noir",         0.30, 0.10, null, 0.30, 0.30],
+  ["HP 15 Noir",            1.80, 3.00, null, 3.00, null, 3.00],
+  ["HP 21 / 21XL Noir",     0.10, 0.05, null, null, null, 0.05],
+  ["HP 22 / 22XL Couleur",  0.90, 0.30, null, null, null, 0.30],
+  ["HP 45 Noir",            1.80, 3.20, null, 3.00, null, null],
+  ["HP 56 Noir",            0.05, null, null, null, null, null],
+  ["HP 57 Couleur",         0.20, 0.50, null, null, null, null],
+  ["HP 62 Noir",            3.20, 3.00, null, 3.00, 3.00, null],
+  ["HP 62XL Noir",          3.40, 3.00, null, 3.00, 3.00, null],
+  ["HP 300 Noir",           1.50, 1.00, 1.80, null, 1.90, null],
+  ["HP 300XL Noir",         1.80, 1.00, 1.80, 1.00, 1.90, 1.50],
+  ["HP 301 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, null],
+  ["HP 301XL Noir",         3.10, 3.00, 3.00, 2.00, 3.00, null],
+  ["HP 302 Noir",           3.10, 3.00, 3.00, 1.80, 3.50, null],
+  ["HP 302XL Noir",         3.10, 3.00, 3.00, 1.80, 3.50, null],
+  ["HP 303 Noir",           3.10, 3.00, 3.15, 3.00, 3.50, 2.60],
+  ["HP 303XL Noir",         3.10, 3.00, 3.15, 3.00, 3.50, null],
+  ["HP 304 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, 2.60],
+  ["HP 304XL Noir",         3.10, 3.00, 3.00, 1.80, 3.00, null],
+  ["HP 305 Noir",           2.50, 2.00, 3.00, 2.00, 3.30, null],
+  ["HP 305XL Noir",         2.50, 2.00, 3.00, 2.00, 3.30, null],
+  ["HP 307 Noir",           null, 2.00, null, null, 2.40, null],
+  ["HP 307XL Noir",         2.20, 2.00, null, 2.00, 2.40, null],
+  ["HP 308 Noir",           3.80, 3.50, null, null, 3.90, null],
+  ["HP 650 Noir",           0.50, null, null, 1.00, 0.50, null],
+  ["HP 901 Noir",           1.50, 1.40, null, 1.00, 1.00, null],
+  ["HP 901XL Noir",         1.50, 1.40, null, 1.00, 1.00, null],
+  ["HP 963XL Noir",         0.30, 0.10, null, 0.30, 0.30, null],
 ];
 
 const canonData = [
-  ["Canon PG-37",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon CL-38",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon PG-40",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon CL-41",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon PG-50",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon CL-51",   0.10, 0.01, 0.01, 0.50, 0.00],
-  ["Canon PG-510",  1.20, 1.00, 1.00, 1.00, 1.00],
-  ["Canon CL-511",  1.30, 1.00, 1.00, 2.00, 1.00],
-  ["Canon PG-512",  1.00, 1.00, 1.00, 2.00, 1.00],
-  ["Canon CL-513",  1.30, 1.00, 1.00, 2.00, 1.00],
-  ["Canon PG-540",       1.20, 1.20, 1.20, 2.00, 3.00],
-  ["Canon PG-540XL",     1.20, 1.20, 1.20, 2.00, 3.00],
-  ["Canon CL-541",       1.20, 1.20, 1.20, 2.00, 3.00],
-  ["Canon CL-541XL",     1.20, 1.20, 1.20, 2.00, 3.00],
-  ["Canon PG-545",       1.00, 1.00, 1.30, 1.00, 1.50],
-  ["Canon PG-545XL",     1.00, 1.00, 1.30, 1.50, 1.50],
-  ["Canon CL-546",       1.50, 1.30, 1.30, 3.00, 3.00],
-  ["Canon CL-546XL",     1.60, 1.30, 1.30, 3.00, 3.00],
-  ["Canon PG-560",       1.20, 1.20, 1.30, 2.00, 3.00],
-  ["Canon PG-560XL",     1.20, 1.20, 1.30, 2.00, 3.00],
-  ["Canon CL-561",       1.20, 1.20, 1.30, 1.50, 3.00],
-  ["Canon CL-561XL",     1.20, 1.20, 1.30, 2.00, 3.00],
-  ["Canon PG-575",       1.00, 1.00, 1.00, 1.80, 1.50],
-  ["Canon PG-575XL",     1.00, 1.00, 1.10, 2.00, 1.50],
-  ["Canon CL-576",       1.80, 1.30, 1.30, 1.50, 3.00],
-  ["Canon CL-576XL",     1.80, 1.30, 1.30, 2.00, 3.00],
-  ["Canon PG-585",       4.20, 4.00, 5.50, 4.00, 5.00],
-  ["Canon PG-585XL",     4.20, 4.00, 5.50, 4.50, 5.00],
-  ["Canon CL-586",       4.20, 4.00, 5.50, 4.00, 5.00],
-  ["Canon CL-586XL",     4.20, 4.00, 5.50, 5.00, 5.00],
-  ["Canon PG-595",       4.20, 4.00, 5.00, 5.00, 8.00],
-  ["Canon PG-595XL",     8.50, 8.50, 5.00, null, 8.00],
+  ["Canon PG-37",   0.10, 0.01, 0.01, 0.50, 0.00, null],
+  ["Canon CL-38",   0.10, 0.01, 0.01, 0.50, 0.00, null],
+  ["Canon PG-40",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30],
+  ["Canon CL-41",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30],
+  ["Canon PG-50",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30],
+  ["Canon CL-51",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30],
+  ["Canon PG-510",  1.20, 1.00, 1.00, 1.00, 1.00, 1.10],
+  ["Canon CL-511",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10],
+  ["Canon PG-512",  1.00, 1.00, 1.00, 2.00, 1.00, 1.10],
+  ["Canon CL-513",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10],
+  ["Canon PG-540",       1.20, 1.20, 1.20, 2.00, 3.00, null],
+  ["Canon PG-540XL",     1.20, 1.20, 1.20, 2.00, 3.00, null],
+  ["Canon CL-541",       1.20, 1.20, 1.20, 2.00, 3.00, null],
+  ["Canon CL-541XL",     1.20, 1.20, 1.20, 2.00, 3.00, null],
+  ["Canon PG-545",       1.00, 1.00, 1.30, 1.00, 1.50, null],
+  ["Canon PG-545XL",     1.00, 1.00, 1.30, 1.50, 1.50, null],
+  ["Canon CL-546",       1.50, 1.30, 1.30, 3.00, 3.00, null],
+  ["Canon CL-546XL",     1.60, 1.30, 1.30, 3.00, 3.00, null],
+  ["Canon PG-560",       1.20, 1.20, 1.30, 2.00, 3.00, null],
+  ["Canon PG-560XL",     1.20, 1.20, 1.30, 2.00, 3.00, null],
+  ["Canon CL-561",       1.20, 1.20, 1.30, 1.50, 3.00, null],
+  ["Canon CL-561XL",     1.20, 1.20, 1.30, 2.00, 3.00, null],
+  ["Canon PG-575",       1.00, 1.00, 1.00, 1.80, 1.50, null],
+  ["Canon PG-575XL",     1.00, 1.00, 1.10, 2.00, 1.50, null],
+  ["Canon CL-576",       1.80, 1.30, 1.30, 1.50, 3.00, null],
+  ["Canon CL-576XL",     1.80, 1.30, 1.30, 2.00, 3.00, null],
+  ["Canon PG-585",       4.20, 4.00, 5.50, 4.00, 5.00, null],
+  ["Canon PG-585XL",     4.20, 4.00, 5.50, 4.50, 5.00, null],
+  ["Canon CL-586",       4.20, 4.00, 5.50, 4.00, 5.00, null],
+  ["Canon CL-586XL",     4.20, 4.00, 5.50, 5.00, 5.00, null],
+  ["Canon PG-595",       4.20, 4.00, 5.00, 5.00, 8.00, null],
+  ["Canon PG-595XL",     8.50, 8.50, 5.00, null, 8.00, null],
 ];
 
 function renderTable(tbodySelector, data) {
