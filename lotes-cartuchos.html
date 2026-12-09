@@ -51,8 +51,8 @@
       <label>Cantidad <input id="cant" type="number" min="1" value="1"></label>
       <button class="pri" id="add">Añadir</button>
       <span style="flex:1"></span>
-      <label>Lote mínimo (€) <input id="min" type="number" min="0" step="1" value="30"></label>
-      <label>Lote máximo (€) <input id="max" type="number" min="1" step="1" value="50"></label>
+      <label>Lote mínimo (€) <input id="min" type="number" min="0" step="1" value="50"></label>
+      <label>Lote máximo (€) <input id="max" type="number" min="1" step="1" value="80"></label>
     </div>
   </div>
 
@@ -335,8 +335,9 @@ CATALOG.forEach(([brand, name, ref, p]) => {
 const refOf = m => (INFO[m] && INFO[m].ref) || '';
 
 const KEY = 'lotes-cartuchos-v1';
-let state = { stock: {}, hist: [], min: 30, max: 50 };
+let state = { stock: {}, hist: [], min: 50, max: 80 };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (state.min === 30 && state.max === 50) { state.min = 50; state.max = 80; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 const eur = n => n.toFixed(2).replace('.', ',') + ' €';
 const $ = id => document.getElementById(id);
@@ -369,6 +370,14 @@ function buildLots() {
         if (sum(prev) - u.price < min) break;
         prev.pop(); last.push(u);
       }
+    }
+    // intento de reparto equilibrado: k lotes, cada unidad al lote con menos importe
+    const sumB = b => b.reduce((s, u) => s + u.price, 0);
+    const T = units.reduce((s, u) => s + u.price, 0);
+    for (let k = Math.max(1, Math.ceil(T / max - 1e-9)); k <= batches.length; k++) {
+      const bs = Array.from({ length: k }, () => []);
+      units.forEach(u => { bs.sort((x, y) => sumB(x) - sumB(y)); bs[0].push(u); });
+      if (bs.every(b => b.length && sumB(b) <= max + 1e-9 && sumB(b) >= min - 1e-9)) { batches.length = 0; bs.forEach(b => batches.push(b)); break; }
     }
     batches.forEach(b => {
       const counts = {};
@@ -460,7 +469,7 @@ $('add').onclick = () => {
   save(); render(); $('buscar').focus();
 };
 $('min').onchange = () => { state.min = Math.max(0, +$('min').value || 0); save(); render(); };
-$('max').onchange = () => { state.max = Math.max(1, +$('max').value || 50); save(); render(); };
+$('max').onchange = () => { state.max = Math.max(1, +$('max').value || 80); save(); render(); };
 
 document.addEventListener('click', e => {
   const t = e.target;
