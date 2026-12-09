@@ -17,7 +17,7 @@
   label { display:flex; flex-direction:column; font-size:.85rem; color:var(--mute); gap:4px; }
   input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
   input[type=number] { width:90px; }
-  #modelo { width:230px; }
+  #modelo { width:340px; max-width:100%; }
   button { cursor:pointer; }
   button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
   button.sm { padding:3px 9px; }
@@ -45,8 +45,7 @@
   <div class="card">
     <div class="row">
       <label>Modelo
-        <input id="modelo" list="lista" placeholder="Ej. HP 303 Noir" autocomplete="off">
-        <datalist id="lista"></datalist>
+        <select id="modelo"></select>
       </label>
       <label>Cantidad <input id="cant" type="number" min="1" value="1"></label>
       <button class="pri" id="add">Añadir</button>
@@ -65,7 +64,7 @@
   <h2>Enviados</h2>
   <div class="card" id="hist"></div>
 
-  <p class="mute">Precios de <a href="comparacion-cartuchos.html">la tabla comparativa</a> (consultados el 08/12/2026). Pueden cambiar: confirma el precio en la web antes de enviar. Algunas webs pueden exigir un mínimo de unidades o un importe propio, que aquí no se tiene en cuenta.</p>
+  <p class="mute">Precios de <a href="comparacion-cartuchos.html">la tabla comparativa</a> (consultados el 08/12/2026; lista completa de Selecteo, con su referencia de constructor, actualizada el 09/12/2026; en los modelos que solo figuran en Selecteo no hay precios de las otras webs). Pueden cambiar: confirma el precio en la web antes de enviar. Algunas webs pueden exigir un mínimo de unidades o un importe propio, que aquí no se tiene en cuenta.</p>
 </div>
 
 <script>
@@ -78,78 +77,256 @@ const SITES = [
   ["Euros-Cartouches", "https://euros-cartouches.fr/rachat-cartouche-encre-vide/tarif-de-rachat-cartouches-vides"],
   ["Cynkle", "https://cynkle.fr/calculez-vos-gains/?brand=212"]
 ];
-const hpData = [
-  ["HP 15 Noir",            1.80, 3.00, null, 3.00, null, 3.00, 3.00],
-  ["HP 21 / 21XL Noir",     0.10, 0.05, null, null, null, 0.05, 0.05],
-  ["HP 22 / 22XL Couleur",  0.90, 0.30, null, null, null, 0.30, 0.50],
-  ["HP 45 Noir",            1.80, 3.20, null, 3.00, null, null, 3.50],
-  ["HP 56 Noir",            0.05, null, null, null, null, null, null],
-  ["HP 57 Couleur",         0.20, 0.50, null, null, null, null, 1.00],
-  ["HP 62 Noir",            3.20, 3.00, null, 3.00, 3.00, null, 3.15],
-  ["HP 62XL Noir",          3.40, 3.00, null, 3.00, 3.00, null, 3.15],
-  ["HP 300 Noir",           1.50, 1.00, 1.80, null, 1.90, null, 1.80],
-  ["HP 300XL Noir",         1.80, 1.00, 1.80, 1.00, 1.90, 1.50, 1.80],
-  ["HP 301 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, null, 3.25],
-  ["HP 301XL Noir",         3.10, 3.00, 3.00, 2.00, 3.00, null, 3.25],
-  ["HP 302 Noir",           3.10, 3.00, 3.00, 1.80, 3.50, null, 3.25],
-  ["HP 302XL Noir",         3.10, 3.00, 3.00, 1.80, 3.50, null, 3.25],
-  ["HP 303 Noir",           3.10, 3.00, 3.15, 3.00, 3.50, 2.60, 3.15],
-  ["HP 303XL Noir",         3.10, 3.00, 3.15, 3.00, 3.50, null, 3.15],
-  ["HP 304 Noir",           3.10, 3.00, 3.00, 1.80, 3.00, 2.60, 3.25],
-  ["HP 304XL Noir",         3.10, 3.00, 3.00, 1.80, 3.00, null, 3.25],
-  ["HP 305 Noir",           2.50, 2.00, 3.00, 2.00, 3.30, null, 3.00],
-  ["HP 305XL Noir",         2.50, 2.00, 3.00, 2.00, 3.30, null, 3.00],
-  ["HP 307 Noir",           null, 2.00, null, null, 2.40, null, null],
-  ["HP 307XL Noir",         2.20, 2.00, null, 2.00, 2.40, null, 2.00],
-  ["HP 308 Noir",           3.80, 3.50, null, null, 3.90, null, 3.50],
-  ["HP 650 Noir",           0.50, null, null, 1.00, 0.50, null, null],
-  ["HP 901 Noir",           1.50, 1.40, null, 1.00, 1.00, null, 1.80],
-  ["HP 901XL Noir",         1.50, 1.40, null, 1.00, 1.00, null, 1.80],
-  ["HP 963XL Noir",         0.30, 0.10, null, 0.30, 0.30, null, 0.20],
+const CATALOG = [
+  ["HP", "HP 110 Couleur", "CB304AE", [0.1, null, null, null, null, null, null]],
+  ["HP", "HP 139X Noir", "W1390X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 149X Noir", "W1490X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 15 Noir", "C6615D", [1.8, 3.0, null, 3.0, null, 3.0, 3.0]],
+  ["HP", "HP 15 Noir (circuit jaune)", "", [1.8, null, null, null, null, null, null]],
+  ["HP", "HP 15 Noir recyclée (circuit jaune)", "", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 15 Noir recyclée (circuit noir)", "", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 17 Couleur", "C6625A", [null, null, null, null, null, null, null]],
+  ["HP", "HP 207X Cyan", "W2211X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 207X Jaune", "W2212X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 207X Magenta", "W2213X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 21 / 21XL Noir", "C9351A/C9351C", [0.1, 0.05, null, null, null, 0.05, 0.05]],
+  ["HP", "HP 21 Noir basse capacite", "C9351A/C9351G", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 219A Noir et Couleur", "W2190A/W2191A/W2192A/W2193A", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 219X Noir et Couleur", "W2190X/W2191X/W2192X/W2193X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 22 / 22XL Couleur", "C9352A/C9352C", [0.9, 0.3, null, null, null, 0.3, 0.5]],
+  ["HP", "HP 22 Couleur basse capacite", "C9352A/C9352G", [0.3, null, null, null, null, null, null]],
+  ["HP", "HP 220A Noir et Couleur", "W2200A/W2201A/W2202A/W2203A", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 220X Noir et Couleur", "W2200X/W2201X/W2202X/W2203X", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 26 Noir", "51626A", [0.2, null, null, null, null, null, null]],
+  ["HP", "HP 27 Noir", "C8727A", [0.1, null, null, null, null, null, null]],
+  ["HP", "HP 28 Couleur", "C8728A", [0.4, null, null, null, null, null, null]],
+  ["HP", "HP 300 Couleur", "CC643EE", [1.2, null, null, null, null, null, null]],
+  ["HP", "HP 300 Noir", "CC640EE", [1.5, 1.0, 1.8, null, 1.9, null, 1.8]],
+  ["HP", "HP 300/300XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 300/300XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 300XL Couleur", "CC644EE", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 300XL Noir", "CC641EE", [1.8, 1.0, 1.8, 1.0, 1.9, 1.5, 1.8]],
+  ["HP", "HP 301 Couleur", "CH562E", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 301 Noir", "CH561E", [3.1, 3.0, 3.0, 1.8, 3.0, null, 3.25]],
+  ["HP", "HP 301/301XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 301/301XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 301XL Couleur", "CH564E", [3.6, null, null, null, null, null, null]],
+  ["HP", "HP 301XL Noir", "CH563E", [3.1, 3.0, 3.0, 2.0, 3.0, null, 3.25]],
+  ["HP", "HP 302 Couleur", "F6U65A/N9J09A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 302 Couleur Setup / Instant ink", "N9K17A/N9J13A/N9J31A/J3N51A/N9K13A", [1.7, null, null, null, null, null, null]],
+  ["HP", "HP 302 Noir", "F6U66A/N9J10A", [3.1, 3.0, 3.0, 1.8, 3.5, null, 3.25]],
+  ["HP", "HP 302 Noir Setup / Instant ink", "N9J33A/N9J11A/N9J32A/J3N52A/N9J10A", [1.7, null, null, null, null, null, null]],
+  ["HP", "HP 302/302XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 302/302XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 302/304 Couleur", "B7RT6A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 302/304 Noir", "B7RT7A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 302XL Couleur", "F6U67A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 302XL Noir", "F6U68A", [3.1, 3.0, 3.0, 1.8, 3.5, null, 3.25]],
+  ["HP", "HP 302XL/304XL Couleur", "B7RT8A", [3.5, null, null, null, null, null, null]],
+  ["HP", "HP 302XL/304XL Noir", "B7RT9A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 303 Couleur", "T6N01A", [3.6, null, null, null, null, null, null]],
+  ["HP", "HP 303 Couleur Setup / Instant ink", "T6M97A/T6M99A/1VV61A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 303 Noir", "T6N02A", [3.1, 3.0, 3.15, 3.0, 3.5, 2.6, 3.15]],
+  ["HP", "HP 303 Noir Setup / Instant ink", "T6M98A/T6N00A/1VV62A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 303/303XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 303/303XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 303XL Couleur", "T6N03A", [3.6, null, null, null, null, null, null]],
+  ["HP", "HP 303XL Noir", "T6N04A", [3.1, 3.0, 3.15, 3.0, 3.5, null, 3.15]],
+  ["HP", "HP 304 Couleur", "N9K05A", [3.1, null, null, null, null, null, null]],
+  ["HP", "HP 304 Couleur Setup / Instant ink", "N9K09A/N9J99A/N9J95A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 304 Noir", "N9K06A", [3.1, 3.0, 3.0, 1.8, 3.0, 2.6, 3.25]],
+  ["HP", "HP 304 Noir Setup / Instant ink", "N9K00A/N9K10A/N9J96A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 304/304XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 304/304XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 304XL Couleur", "N9K07A", [3.5, null, null, null, null, null, null]],
+  ["HP", "HP 304XL Noir", "N9K08A", [3.1, 3.0, 3.0, 1.8, 3.0, null, 3.25]],
+  ["HP", "HP 305 Couleur", "3YM60A", [2.5, null, null, null, null, null, null]],
+  ["HP", "HP 305 Couleur Setup / Instant ink", "3YM53A/3YM82A/3YM39A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 305 Noir", "3YM61A", [2.5, 2.0, 3.0, 2.0, 3.3, null, 3.0]],
+  ["HP", "HP 305 Noir Setup. Setup H et Instant ink", "3YM54A/3YQ42A/3YM83A/3YM40A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 305/305XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 305/305XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 305XL Couleur", "3YM63A", [2.5, null, null, null, null, null, null]],
+  ["HP", "HP 305XL Noir", "3YM62A", [2.5, 2.0, 3.0, 2.0, 3.3, null, 3.0]],
+  ["HP", "HP 307 Noir", "", [null, 2.0, null, null, 2.4, null, null]],
+  ["HP", "HP 307XL Noir", "3YM64A", [2.2, 2.0, null, 2.0, 2.4, null, 2.0]],
+  ["HP", "HP 308 Couleur Setup / Instant ink", "7FP02A", [2.4, null, null, null, null, null, null]],
+  ["HP", "HP 308 Couleur recyclée", "7FP20UE", [1.35, null, null, null, null, null, null]],
+  ["HP", "HP 308 Noir", "7FP21UE/7FP22UE", [3.8, 3.5, null, null, 3.9, null, 3.5]],
+  ["HP", "HP 308 Noir Setup / Instant ink", "7FP03A", [2.4, null, null, null, null, null, null]],
+  ["HP", "HP 308/308e Couleur", "7FP20UE", [3.8, null, null, null, null, null, null]],
+  ["HP", "HP 308/308e Noir recyclée", "7FP21UE/7FP22UE", [1.35, null, null, null, null, null, null]],
+  ["HP", "HP 337 Noir", "C9364EE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 339 Noir", "C8767EE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 343 Couleur", "C8766E", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 344 Couleur", "C9363EE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 350XL Noir", "CB336EE", [null, null, null, null, null, null, null]],
+  ["HP", "HP 351 Couleur", "CB337EE", [null, null, null, null, null, null, null]],
+  ["HP", "HP 351XL Couleur", "CB338EE", [null, null, null, null, null, null, null]],
+  ["HP", "HP 37X Noir", "CF237X", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 40 Noir", "51640A", [0.3, null, null, null, null, null, null]],
+  ["HP", "HP 45 Noir", "51645A/51645G", [1.8, 3.2, null, 3.0, null, null, 3.5]],
+  ["HP", "HP 45 Noir (circuit jaune)", "", [1.8, null, null, null, null, null, null]],
+  ["HP", "HP 45 Noir avec solvant", "", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 45 Noir industriel recyclée", "45", [1.2, null, null, null, null, null, null]],
+  ["HP", "HP 45 Noir recyclée (circuit jaune)", "", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 45 Noir recyclée (circuit noir)", "", [1.0, null, null, null, null, null, null]],
+  ["HP", "HP 56 Noir", "C6656A", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 57 Couleur", "C6657A", [0.2, 0.5, null, null, null, null, 1.0]],
+  ["HP", "HP 58 Couleur Photo", "C6658A", [0.1, null, null, null, null, null, null]],
+  ["HP", "HP 61/301 Couleur", "B3B28A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 61/301 Noir", "B3B27A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 62 Couleur", "C2P06A", [3.6, null, null, null, null, null, null]],
+  ["HP", "HP 62 Couleur Setup / Instant ink", "J3N47A/M0J06A/N9J42A/N9J44A", [1.7, null, null, null, null, null, null]],
+  ["HP", "HP 62 Large Couleur", "C2P09A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 62 Large Noir", "C2P08A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 62 Noir", "C2P04A", [3.2, 3.0, null, 3.0, 3.0, null, 3.15]],
+  ["HP", "HP 62 Noir Setup / Instant ink", "J3N48A/M0J07A/N9J43A/N9J45A", [1.7, null, null, null, null, null, null]],
+  ["HP", "HP 62/62XL Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 62/62XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 62XL Couleur", "C2P07A", [3.6, null, null, null, null, null, null]],
+  ["HP", "HP 62XL Noir", "C2P05A", [3.4, 3.0, null, 3.0, 3.0, null, 3.15]],
+  ["HP", "HP 63/302 Couleur", "E5Z01A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 63/302 Noir", "E5Z02A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 64/303 Couleur", "T0A86A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 64/303 Noir", "T0A87A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 650 Couleur", "CZ102AE", [0.5, null, null, null, null, null, null]],
+  ["HP", "HP 650 Noir", "CZ101AE", [0.5, null, null, 1.0, 0.5, null, null]],
+  ["HP", "HP 658A Noir et Couleur", "W2000A/W2001A/W2002A/W2003A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 658X Noir et Couleur", "W2000X/W2001X/W2002X/W2003X", [3.0, null, null, null, null, null, null]],
+  ["HP", "HP 659A Noir et Couleur", "W2010A/W2011A/W2012A/W2013A", [2.0, null, null, null, null, null, null]],
+  ["HP", "HP 659X Noir et Couleur", "W2010X/W2011X/W2012X/W2013X", [3.0, null, null, null, null, null, null]],
+  ["HP", "HP 67/305 Couleur", "3JB26A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 67/305 Noir", "3JB27A", [0.8, null, null, null, null, null, null]],
+  ["HP", "HP 68/308 Couleur", "7FP42A", [1.8, null, null, null, null, null, null]],
+  ["HP", "HP 68/308 Noir", "7FP43A", [1.5, null, null, null, null, null, null]],
+  ["HP", "HP 78 Couleur", "C6578A", [0.5, null, null, null, null, null, null]],
+  ["HP", "HP 901 Couleur", "CC656AN", [0.9, null, null, null, null, null, null]],
+  ["HP", "HP 901 Couleur recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 901 Noir", "CC653AN", [1.5, 1.4, null, 1.0, 1.0, null, 1.8]],
+  ["HP", "HP 901/901XL Noir recyclée", "", [0.7, null, null, null, null, null, null]],
+  ["HP", "HP 901XL Noir", "CC654AN", [1.5, 1.4, null, 1.0, 1.0, null, 1.8]],
+  ["HP", "HP 912 Couleur", "3YL79AE/3YL78AE/3YL77AE", [0.02, null, null, null, null, null, null]],
+  ["HP", "HP 912 Noir", "3YL80AE", [0.02, null, null, null, null, null, null]],
+  ["HP", "HP 912XL Couleur", "3YL83AE/3YL82AE/3YL81AE", [0.02, null, null, null, null, null, null]],
+  ["HP", "HP 912XL Noir", "3YL84AE", [0.02, null, null, null, null, null, null]],
+  ["HP", "HP 932XL Noir", "CN053A", [null, null, null, null, null, null, null]],
+  ["HP", "HP 933XL Couleur", "CN054A/CN055A/CN056A", [null, null, null, null, null, null, null]],
+  ["HP", "HP 937/937 Serie Couleur", "4S6W2NE/4S6W3NE/4S6W4NE/4S6W7NE/4S6W8NE/", [0.1, null, null, null, null, null, null]],
+  ["HP", "HP 937/937 Serie Noir", "4S6W5NE/4S6W9NE", [0.1, null, null, null, null, null, null]],
+  ["HP", "HP 953 Couleur", "F6U12AE/F6U13AE/F6U14AE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 953 Noir", "L0S58AE", [0.02, null, null, null, null, null, null]],
+  ["HP", "HP 953XL Couleur", "F6U16AE/F6U17AE/F6U18AE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 953XL Noir", "L0S70AE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 957XL Noir", "L0R40AE", [0.05, null, null, null, null, null, null]],
+  ["HP", "HP 963 Couleur", "3JA25AE/3JA24AE/3JA23AE", [0.3, null, null, null, null, null, null]],
+  ["HP", "HP 963 Noir", "3JA26AE", [0.3, null, null, null, null, null, null]],
+  ["HP", "HP 963XL Couleur", "3JA27A/3JA28A/3JA29A", [0.3, null, null, null, null, null, null]],
+  ["HP", "HP 963XL Noir", "3JA30AE", [0.3, 0.1, null, 0.3, 0.3, null, 0.2]],
+  ["HP", "HP 967XL Noir", "3JA31AE", [null, null, null, null, null, null, null]],
+  ["HP", "HP C8842A / Q2344A / C6195/68/70A", "", [1.4, null, null, null, null, null, null]],
+  ["Canon", "Canon 069H Noir et Couleur", "", [0.5, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 511/511XL Couleur recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 513/513XL Couleur recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 541/541XL Couleur recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 546/546XL Couleur recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 561/561XL Couleur recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon CL 586 Couleur recyclée", "CL586", [1.2, null, null, null, null, null, null]],
+  ["Canon", "Canon CL-38", "CL38", [0.1, 0.01, 0.01, 0.5, 0.0, null, 0.0]],
+  ["Canon", "Canon CL-41", "CL41", [0.1, 0.01, 0.01, 0.5, 0.0, 0.3, 0.0]],
+  ["Canon", "Canon CL-51", "CL51", [0.1, 0.01, 0.01, 0.5, 0.0, 0.3, 0.0]],
+  ["Canon", "Canon CL-511", "CL511", [1.3, 1.0, 1.0, 2.0, 1.0, 1.1, 0.8]],
+  ["Canon", "Canon CL-513", "CL513", [1.3, 1.0, 1.0, 2.0, 1.0, 1.1, 0.8]],
+  ["Canon", "Canon CL-541", "CL541", [1.2, 1.2, 1.2, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-541XL", "CL541XL", [1.2, 1.2, 1.2, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-546", "CL546", [1.5, 1.3, 1.3, 3.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-546XL", "CL546XL", [1.6, 1.3, 1.3, 3.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-561", "CL561", [1.2, 1.2, 1.3, 1.5, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-561XL", "CL561XL", [1.2, 1.2, 1.3, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-576", "CL576", [1.8, 1.3, 1.3, 1.5, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-576XL", "CL576XL", [1.8, 1.3, 1.3, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon CL-586", "CL586I/CL586", [4.2, 4.0, 5.5, 4.0, 5.0, null, 5.0]],
+  ["Canon", "Canon CL-586XL", "CL586XL", [4.2, 4.0, 5.5, 5.0, 5.0, null, 5.0]],
+  ["Canon", "Canon PG 37 Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 40 Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 50 Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 510/510XL Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 512/512XL Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 540/540XL Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 545/545XL Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 560/560XL Noir recyclée", "", [0.15, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 585 Noir recyclée", "PG585", [1.2, null, null, null, null, null, null]],
+  ["Canon", "Canon PG 595 Noir recyclée", "PG595", [1.2, null, null, null, null, null, null]],
+  ["Canon", "Canon PG-37", "PG37", [0.1, 0.01, 0.01, 0.5, 0.0, null, 0.0]],
+  ["Canon", "Canon PG-40", "PG40", [0.1, 0.01, 0.01, 0.5, 0.0, 0.3, 0.0]],
+  ["Canon", "Canon PG-50", "PG50", [0.1, 0.01, 0.01, 0.5, 0.0, 0.3, 0.0]],
+  ["Canon", "Canon PG-510", "PG510", [1.2, 1.0, 1.0, 1.0, 1.0, 1.1, 0.8]],
+  ["Canon", "Canon PG-512", "PG512", [1.0, 1.0, 1.0, 2.0, 1.0, 1.1, 0.8]],
+  ["Canon", "Canon PG-540", "PG540", [1.2, 1.2, 1.2, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon PG-540XL", "PG540L/PG540XL", [1.2, 1.2, 1.2, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon PG-545", "PG545", [1.0, 1.0, 1.3, 1.0, 1.5, null, 1.25]],
+  ["Canon", "Canon PG-545XL", "PG545XL", [1.0, 1.0, 1.3, 1.5, 1.5, null, 1.25]],
+  ["Canon", "Canon PG-560", "PG560", [1.2, 1.2, 1.3, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon PG-560XL", "PG560XL", [1.2, 1.2, 1.3, 2.0, 3.0, null, 1.25]],
+  ["Canon", "Canon PG-575", "PG575", [1.0, 1.0, 1.0, 1.8, 1.5, null, 1.25]],
+  ["Canon", "Canon PG-575XL", "PG575XL", [1.0, 1.0, 1.1, 2.0, 1.5, null, 1.25]],
+  ["Canon", "Canon PG-585", "PG585I/PG585", [4.2, 4.0, 5.5, 4.0, 5.0, null, 5.0]],
+  ["Canon", "Canon PG-585XL", "PG585XL", [4.2, 4.0, 5.5, 4.5, 5.0, null, 5.0]],
+  ["Canon", "Canon PG-595", "PG595", [4.2, 4.0, 5.0, 5.0, 8.0, null, 5.0]],
+  ["Canon", "Canon PG-595XL", "PG595XL", [8.5, 8.5, 5.0, null, 8.0, null, 8.5]],
+  ["Brother", "Brother DR3600 - Tambour", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother LC3239XL Couleur", "LC3239XLC/LC3239XLM/LC3239XLY", [0.05, null, null, null, null, null, null]],
+  ["Brother", "Brother LC3239XL Noir", "LC3239XLBK", [0.05, null, null, null, null, null, null]],
+  ["Brother", "Brother LC421 Couleur", "LC421C/LC421M/LC421Y", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC421 Noir", "LC421BK", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC422 Couleur", "LC422C/LC422M/LC422Y", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC422 Noir", "LC422BK", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC422XL Couleur", "LC422XLC/LC422XLM/LC422XLY", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC422XL Noir", "LC422XLBK", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC424 Noir et Couleur", "LC424C/LC424M/LC424Y/LC424BK", [null, null, null, null, null, null, null]],
+  ["Brother", "Brother LC426 Couleur", "LC426C/LC426M/LC426Y", [0.05, null, null, null, null, null, null]],
+  ["Brother", "Brother LC426 Noir", "LC426BK", [0.05, null, null, null, null, null, null]],
+  ["Brother", "Brother TN2310/TN2320 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN2410/TN2420 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN243/TN247 Couleur", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN243/TN247 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN248 Noir et Couleur", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN2510 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN3430/TN3480 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN3512 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN3600 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN3610XL Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN421/TN423 Couleur", "", [1.0, null, null, null, null, null, null]],
+  ["Brother", "Brother TN421/TN423 Noir", "", [1.0, null, null, null, null, null, null]],
+  ["Epson", "Epson 35 Couleur - Tous formats", "T35B/T35C/T35M/T35Y", [0.01, null, null, null, null, null, null]],
+  ["Epson", "Epson 35XL Noir", "T35BXL", [0.01, null, null, null, null, null, null]],
+  ["Neopost", "Neopost IJ25", "", [1.8, null, null, null, null, null, null]],
+  ["Neopost", "Neopost IJ35/40/45/50/60", "", [3.6, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SP4500E Noir", "GIMLET 6K 407340", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SP4500HE Noir", "GIMLET 12K 407318", [2.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC220 Cyan", "PERSEUS 406053", [2.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC220 Jaune", "PERSEUS 406055", [2.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC220 Magenta", "PERSEUS 406054", [2.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC220 Noir", "PERSEUS 406052", [2.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC310 Cyan", "MIDAS AIO 407637", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC310 Jaune", "MIDAS AIO 407635", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC310 Magenta", "MIDAS AIO 407636", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC310 Noir", "MIDAS AIO 407634", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC352/360 Cyan", "VESTA TC 408216/408189", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC352/360 Jaune", "VESTA TC 408218/408187", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC352/360 Magenta", "VESTA TC 408217/40819", [1.0, null, null, null, null, null, null]],
+  ["Ricoh", "Ricoh SPC352/360 Noir", "VESTA TC 408215/408188", [1.0, null, null, null, null, null, null]]
 ];
-
-const canonData = [
-  ["Canon PG-37",   0.10, 0.01, 0.01, 0.50, 0.00, null, 0.00],
-  ["Canon CL-38",   0.10, 0.01, 0.01, 0.50, 0.00, null, 0.00],
-  ["Canon PG-40",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
-  ["Canon CL-41",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
-  ["Canon PG-50",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
-  ["Canon CL-51",   0.10, 0.01, 0.01, 0.50, 0.00, 0.30, 0.00],
-  ["Canon PG-510",  1.20, 1.00, 1.00, 1.00, 1.00, 1.10, 0.80],
-  ["Canon CL-511",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
-  ["Canon PG-512",  1.00, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
-  ["Canon CL-513",  1.30, 1.00, 1.00, 2.00, 1.00, 1.10, 0.80],
-  ["Canon PG-540",       1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
-  ["Canon PG-540XL",     1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
-  ["Canon CL-541",       1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
-  ["Canon CL-541XL",     1.20, 1.20, 1.20, 2.00, 3.00, null, 1.25],
-  ["Canon PG-545",       1.00, 1.00, 1.30, 1.00, 1.50, null, 1.25],
-  ["Canon PG-545XL",     1.00, 1.00, 1.30, 1.50, 1.50, null, 1.25],
-  ["Canon CL-546",       1.50, 1.30, 1.30, 3.00, 3.00, null, 1.25],
-  ["Canon CL-546XL",     1.60, 1.30, 1.30, 3.00, 3.00, null, 1.25],
-  ["Canon PG-560",       1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
-  ["Canon PG-560XL",     1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
-  ["Canon CL-561",       1.20, 1.20, 1.30, 1.50, 3.00, null, 1.25],
-  ["Canon CL-561XL",     1.20, 1.20, 1.30, 2.00, 3.00, null, 1.25],
-  ["Canon PG-575",       1.00, 1.00, 1.00, 1.80, 1.50, null, 1.25],
-  ["Canon PG-575XL",     1.00, 1.00, 1.10, 2.00, 1.50, null, 1.25],
-  ["Canon CL-576",       1.80, 1.30, 1.30, 1.50, 3.00, null, 1.25],
-  ["Canon CL-576XL",     1.80, 1.30, 1.30, 2.00, 3.00, null, 1.25],
-  ["Canon PG-585",       4.20, 4.00, 5.50, 4.00, 5.00, null, 5.00],
-  ["Canon PG-585XL",     4.20, 4.00, 5.50, 4.50, 5.00, null, 5.00],
-  ["Canon CL-586",       4.20, 4.00, 5.50, 4.00, 5.00, null, 5.00],
-  ["Canon CL-586XL",     4.20, 4.00, 5.50, 5.00, 5.00, null, 5.00],
-  ["Canon PG-595",       4.20, 4.00, 5.00, 5.00, 8.00, null, 5.00],
-  ["Canon PG-595XL",     8.50, 8.50, 5.00, null, 8.00, null, 8.50],
-];
-
 
 const BEST = {};
-[...hpData, ...canonData].forEach(([name, ...p]) => {
+const INFO = {};
+CATALOG.forEach(([brand, name, ref, p]) => {
   let bi = -1, bv = 0;
   p.forEach((v, i) => { if (v != null && v > bv) { bv = v; bi = i; } });
   BEST[name] = bi < 0 ? null : { site: bi, price: bv };
+  INFO[name] = { brand, ref };
 });
+const refOf = m => (INFO[m] && INFO[m].ref) || '';
 
 const KEY = 'lotes-cartuchos-v1';
 let state = { stock: {}, hist: [], min: 30, max: 50 };
@@ -205,16 +382,16 @@ function render() {
   if (!rows.length) html = '<div class="empty">Todavía no hay nada. Añade un modelo arriba.</div>';
   else {
     let total = 0, n = 0;
-    html = '<table><thead><tr><th>Modelo</th><th class="num">Cant.</th><th>Mejor web</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>';
+    html = '<table><thead><tr><th>Modelo</th><th>Ref. constructor</th><th class="num">Cant.</th><th>Mejor web</th><th class="num">Precio</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>';
     rows.forEach(([m, q]) => {
       const b = BEST[m];
       const sub = b ? b.price * q : 0; total += sub; n += q;
-      html += '<tr><td>' + m + '</td><td class="num">' + q + '</td><td>' + (b ? SITES[b.site][0] : '<span class="mute">sin precio</span>') +
+      html += '<tr><td>' + m + '</td><td class="mute">' + (refOf(m) || '—') + '</td><td class="num">' + q + '</td><td>' + (b ? SITES[b.site][0] : '<span class="mute">sin precio</span>') +
         '</td><td class="num">' + (b ? eur(b.price) : '—') + '</td><td class="num">' + eur(sub) + '</td><td class="num">' +
         '<button class="sm" data-m="' + m + '" data-d="-1">−</button> <button class="sm" data-m="' + m + '" data-d="1">+</button> ' +
         '<button class="sm" data-m="' + m + '" data-d="del">✕</button></td></tr>';
     });
-    html += '<tr><td class="tot">Total</td><td class="num tot">' + n + '</td><td></td><td></td><td class="num tot">' + eur(total) + '</td><td></td></tr></tbody></table>';
+    html += '<tr><td class="tot">Total</td><td></td><td class="num tot">' + n + '</td><td></td><td></td><td class="num tot">' + eur(total) + '</td><td></td></tr></tbody></table>';
   }
   $('stock').innerHTML = html;
 
@@ -222,7 +399,7 @@ function render() {
   let lh = '';
   if (!lots.length) lh = '<div class="card empty">Sin lotes aún.</div>';
   lots.forEach((l, i) => {
-    const detail = Object.entries(l.counts).map(([m, q]) => q + ' × ' + m).join(', ');
+    const detail = Object.entries(l.counts).map(([m, q]) => q + ' × ' + m + (refOf(m) ? ' [' + refOf(m) + ']' : '')).join(', ');
     lh += '<div class="card lote' + (l.ready ? '' : ' espera') + '"><div class="row"><div style="flex:1"><h3>' +
       '<a href="' + SITES[l.site][1] + '" target="_blank" rel="noopener">' + SITES[l.site][0] + '</a> · ' + eur(l.total) + ' · ' + l.units + ' uds.</h3>' +
       '<div class="mute">' + detail + '</div></div>' +
@@ -246,23 +423,23 @@ function render() {
   $('hist').innerHTML = hh;
 }
 
-const dl = $('lista');
-Object.keys(BEST).forEach(m => { const o = document.createElement('option'); o.value = m; dl.appendChild(o); });
-
-function norm(s) { return s.toLowerCase().replace(/\s+/g, ' ').trim(); }
+const sel = $('modelo');
+let og = null, lastBrand = null;
+const ph = document.createElement('option'); ph.value = ''; ph.textContent = '— Elige un modelo (' + CATALOG.length + ') —'; sel.appendChild(ph);
+CATALOG.forEach(([brand, name, ref]) => {
+  if (brand !== lastBrand) { og = document.createElement('optgroup'); og.label = brand; sel.appendChild(og); lastBrand = brand; }
+  const o = document.createElement('option'); o.value = name;
+  o.textContent = name + (ref ? '  ·  ' + ref : '') + (BEST[name] ? '  ·  ' + eur(BEST[name].price) : '  ·  sin precio');
+  og.appendChild(o);
+});
 $('add').onclick = () => {
-  const raw = norm($('modelo').value);
+  const m = sel.value;
   const q = Math.max(1, parseInt($('cant').value, 10) || 1);
-  if (!raw) return;
-  const names = Object.keys(BEST);
-  let m = names.find(n => norm(n) === raw);
-  if (!m) { const c = names.filter(n => norm(n).includes(raw)); if (c.length === 1) m = c[0]; }
-  if (!m) { alert('Modelo no encontrado en la tabla de precios. Elige uno de la lista desplegable.'); return; }
+  if (!m) { alert('Elige un modelo del desplegable.'); return; }
   state.stock[m] = (state.stock[m] || 0) + q;
-  $('modelo').value = ''; $('cant').value = 1;
-  save(); render(); $('modelo').focus();
+  sel.value = ''; $('cant').value = 1;
+  save(); render(); sel.focus();
 };
-$('modelo').addEventListener('keydown', e => { if (e.key === 'Enter') $('add').click(); });
 $('min').onchange = () => { state.min = Math.max(0, +$('min').value || 0); save(); render(); };
 $('max').onchange = () => { state.max = Math.max(1, +$('max').value || 50); save(); render(); };
 
@@ -278,7 +455,7 @@ document.addEventListener('click', e => {
     if (!confirm('¿Marcar este lote como enviado a ' + SITES[l.site][0] + ' (' + eur(l.total) + ')? Se descontará de tu stock.')) return;
     Object.entries(l.counts).forEach(([m, q]) => { state.stock[m] -= q; if (state.stock[m] <= 0) delete state.stock[m]; });
     state.hist.push({ date: new Date().toLocaleDateString('es-ES'), site: SITES[l.site][0],
-      detail: Object.entries(l.counts).map(([m, q]) => q + ' × ' + m).join(', '), total: l.total });
+      detail: Object.entries(l.counts).map(([m, q]) => q + ' × ' + m + (refOf(m) ? ' [' + refOf(m) + ']' : '')).join(', '), total: l.total });
     save(); render();
   }
 });
