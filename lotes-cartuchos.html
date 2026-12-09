@@ -17,7 +17,7 @@
   label { display:flex; flex-direction:column; font-size:.85rem; color:var(--mute); gap:4px; }
   input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
   input[type=number] { width:90px; }
-  #modelo { width:340px; max-width:100%; }
+  #modelo { width:340px; max-width:100%; } #buscar { width:190px; }
   button { cursor:pointer; }
   button.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
   button.sm { padding:3px 9px; }
@@ -45,6 +45,7 @@
   <div class="card">
     <div class="row">
       <label>Modelo
+        <input id="buscar" type="search" placeholder="Escribe p. ej. 305 para filtrar" autocomplete="off">
         <select id="modelo"></select>
       </label>
       <label>Cantidad <input id="cant" type="number" min="1" value="1"></label>
@@ -429,21 +430,34 @@ function render() {
 }
 
 const sel = $('modelo');
-let og = null, lastBrand = null;
-const ph = document.createElement('option'); ph.value = ''; ph.textContent = '— Elige un modelo (' + CATALOG.length + ') —'; sel.appendChild(ph);
-CATALOG.forEach(([brand, name, ref]) => {
-  if (brand !== lastBrand) { og = document.createElement('optgroup'); og.label = brand; sel.appendChild(og); lastBrand = brand; }
-  const o = document.createElement('option'); o.value = name;
-  o.textContent = name + (ref ? '  ·  ' + ref : '') + (BEST[name] ? '  ·  ' + eur(BEST[name].price) : '  ·  sin precio');
-  og.appendChild(o);
-});
+function fillSelect(q) {
+  const words = norm(q).split(' ').filter(Boolean);
+  sel.innerHTML = '';
+  const ph = document.createElement('option'); ph.value = '';
+  let og = null, lastBrand = null, n = 0, first = null;
+  CATALOG.forEach(([brand, name, ref]) => {
+    const hay = norm(name + ' ' + ref + ' ' + brand).replace(/[-\/]/g, ' ');
+    if (!words.every(w => hay.includes(w))) return;
+    if (brand !== lastBrand) { og = document.createElement('optgroup'); og.label = brand; sel.appendChild(og); lastBrand = brand; }
+    const o = document.createElement('option'); o.value = name;
+    o.textContent = name + (ref ? '  ·  ' + ref : '') + (BEST[name] ? '  ·  ' + eur(BEST[name].price) : '  ·  sin precio');
+    og.appendChild(o); n++; if (!first) first = o;
+  });
+  ph.textContent = n ? (words.length ? n + ' resultados — elige uno' : '— Elige un modelo (' + n + ') —') : 'Sin resultados';
+  sel.insertBefore(ph, sel.firstChild);
+  sel.value = (words.length && first) ? first.value : '';
+}
+function norm(s) { return s.toLowerCase().replace(/\s+/g, ' ').trim(); }
+$('buscar').addEventListener('input', e => fillSelect(e.target.value));
+$('buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('add').click(); });
+fillSelect('');
 $('add').onclick = () => {
   const m = sel.value;
   const q = Math.max(1, parseInt($('cant').value, 10) || 1);
   if (!m) { alert('Elige un modelo del desplegable.'); return; }
   state.stock[m] = (state.stock[m] || 0) + q;
-  sel.value = ''; $('cant').value = 1;
-  save(); render(); sel.focus();
+  $('buscar').value = ''; fillSelect(''); $('cant').value = 1;
+  save(); render(); $('buscar').focus();
 };
 $('min').onchange = () => { state.min = Math.max(0, +$('min').value || 0); save(); render(); };
 $('max').onchange = () => { state.max = Math.max(1, +$('max').value || 50); save(); render(); };
