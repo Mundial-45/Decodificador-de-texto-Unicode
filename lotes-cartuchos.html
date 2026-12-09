@@ -59,6 +59,12 @@
   <h2>Mi stock</h2>
   <div class="card" id="stock"></div>
 
+  <div class="row" style="margin:14px 0 4px">
+    <button class="pri" id="full">Stock completo (1 a 3 envíos)</button>
+    <span class="mute">Junta todo lo que queda en pocos envíos, sin tener en cuenta el mínimo ni el máximo.</span>
+  </div>
+  <div id="completo"></div>
+
   <h2>Lotes propuestos</h2>
   <div id="lotes"></div>
 
@@ -325,12 +331,13 @@ const CATALOG = [
 ];
 
 const BEST = {};
-const INFO = {};
+const INFO = {}, PRICES = {};
 CATALOG.forEach(([brand, name, ref, p]) => {
   let bi = -1, bv = 0;
   p.forEach((v, i) => { if (v != null && v > bv) { bv = v; bi = i; } });
   BEST[name] = bi < 0 ? null : { site: bi, price: bv };
   INFO[name] = { brand, ref };
+  PRICES[name] = p;
 });
 const refOf = m => (INFO[m] && INFO[m].ref) || '';
 
@@ -471,9 +478,67 @@ $('add').onclick = () => {
 $('min').onchange = () => { state.min = Math.max(0, +$('min').value || 0); save(); render(); };
 $('max').onchange = () => { state.max = Math.max(1, +$('max').value || 80); save(); render(); };
 
+
+// ---- Stock completo: todo el stock en 1, 2 o 3 envíos ----
+function fullPlans() {
+  const items = Object.entries(state.stock).filter(([m, q]) => q > 0 && BEST[m]);
+  const skipped = Object.entries(state.stock).filter(([m, q]) => q > 0 && !BEST[m]).map(([m]) => m);
+  if (!items.length) return { plans: [], skipped, optimum: 0 };
+  const ns = SITES.length, plans = [];
+  const optimum = items.reduce((t, [m, q]) => t + BEST[m].price * q, 0);
+  const combos = k => { const out = []; (function rec(st, cur) { if (cur.length === k) { out.push(cur.slice()); return; } for (let i = st; i < ns; i++) { cur.push(i); rec(i + 1, cur); cur.pop(); } })(0, []); return out; };
+  for (let k = 1; k <= 3; k++) {
+    let best = null;
+    combos(k).forEach(set => {
+      const ships = set.map(si => ({ site: si, counts: {}, total: 0, units: 0 }));
+      let ok = true;
+      for (const [m, q] of items) {
+        let bi = -1, bv = 0;
+        ships.forEach((sh, i) => { const v = PRICES[m][sh.site]; if (v != null && v > bv) { bv = v; bi = i; } });
+        if (bi < 0) { ok = false; break; }
+        ships[bi].counts[m] = q; ships[bi].total += bv * q; ships[bi].units += q;
+      }
+      if (!ok) return;
+      const used = ships.filter(x => x.units > 0);
+      if (used.length !== k) return;
+      const total = used.reduce((t, x) => t + x.total, 0);
+      if (!best || total > best.total + 1e-9) best = { k, total, ships: used.sort((a, b) => b.total - a.total) };
+    });
+    if (best) plans.push(best);
+  }
+  return { plans, skipped, optimum };
+}
+function renderFull() {
+  const { plans, skipped, optimum } = fullPlans();
+  window._plans = plans;
+  let h = '';
+  if (!plans.length) h = '<div class="card empty">No hay stock con precio para juntar.</div>';
+  plans.forEach((pl, pi) => {
+    h += '<div class="card"><h3>' + pl.k + (pl.k === 1 ? ' envío' : ' envíos') + ' · ' + eur(pl.total) +
+      (optimum - pl.total > 0.005 ? ' <span class="mute">(' + eur(optimum - pl.total) + ' menos que el mejor precio por modelo)</span>' : '') + '</h3>';
+    pl.ships.forEach((sh, si) => {
+      const detail = Object.entries(sh.counts).map(([m, q]) => q + ' × ' + m + (refOf(m) ? ' [' + refOf(m) + ']' : '')).join(', ');
+      h += '<div class="lote' + (sh.total >= state.min ? '' : ' espera') + '" style="margin:8px 0"><div class="row"><div style="flex:1"><b><a href="' + SITES[sh.site][1] + '" target="_blank" rel="noopener">' + SITES[sh.site][0] + '</a> · ' + eur(sh.total) + ' · ' + sh.units + ' uds.</b>' +
+        '<div class="mute">' + detail + '</div></div>' +
+        (sh.total < state.min ? '<span class="badge espera">Por debajo de ' + eur(state.min) + '</span>' : '') +
+        '<button data-full="' + pi + ':' + si + '">Marcar como enviado</button></div></div>';
+    });
+    h += '</div>';
+  });
+  if (skipped.length) h += '<p class="mute">Sin precio en ninguna web (no incluidos): ' + skipped.join(', ') + '.</p>';
+  $('completo').innerHTML = h;
+}
+$('full').onclick = renderFull;
+
 document.addEventListener('click', e => {
   const t = e.target;
-  if (t.dataset.m) {
+  if (t.dataset.full !== undefined) {
+    const [pi, si] = t.dataset.full.split(':').map(Number), sh = window._plans[pi].ships[si];
+    if (!confirm('¿Marcar como enviado a ' + SITES[sh.site][0] + ' (' + eur(sh.total) + ')? Se descontará de tu stock.')) return;
+    Object.entries(sh.counts).forEach(([m, q]) => { state.stock[m] -= q; if (state.stock[m] <= 0) delete state.stock[m]; });
+    state.hist.push({ date: new Date().toLocaleDateString('es-ES'), site: SITES[sh.site][0], detail: Object.entries(sh.counts).map(([m, q]) => q + ' × ' + m + (refOf(m) ? ' [' + refOf(m) + ']' : '')).join(', '), total: sh.total });
+    save(); render(); renderFull();
+  } else if (t.dataset.m) {
     const m = t.dataset.m;
     if (t.dataset.d === 'del') delete state.stock[m];
     else { state.stock[m] = (state.stock[m] || 0) + (+t.dataset.d); if (state.stock[m] <= 0) delete state.stock[m]; }
