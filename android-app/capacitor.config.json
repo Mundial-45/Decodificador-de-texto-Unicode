@@ -1,0 +1,6 @@
+{
+  "appId": "com.mundial45.recordatorios",
+  "appName": "Recordatorios",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

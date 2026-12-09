@@ -1,0 +1,78 @@
+name: Compilar APK de Recordatorios
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'recordatorios/**'
+      - 'android-app/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependencias de Capacitor
+        working-directory: android-app
+        run: npm install --no-audit --no-fund
+
+      - name: Copiar la app web
+        working-directory: android-app
+        run: |
+          rm -rf www && mkdir www
+          cp ../recordatorios/index.html ../recordatorios/app.js ../recordatorios/data.js ../recordatorios/icon.svg www/
+          sed -i '/serviceWorker/d' www/index.html
+
+      - name: Crear el proyecto Android
+        working-directory: android-app
+        run: |
+          npx cap add android
+          PKG=android/app/src/main/java/com/mundial45/recordatorios
+          mkdir -p "$PKG"
+          cp native/BackupFolderPlugin.java native/MainActivity.java "$PKG/"
+          # dependencia para la carpeta de copia (DocumentFile)
+          sed -i '0,/^dependencies {/s//dependencies {\n    implementation "androidx.documentfile:documentfile:1.0.1"/' android/app/build.gradle
+          # permisos de avisos
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+
+      - name: Firma fija (para poder actualizar la app sin desinstalarla)
+        run: |
+          mkdir -p ~/.android
+          cp android-app/debug.keystore ~/.android/debug.keystore
+
+      - name: Compilar APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Guardar APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Recordatorios-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar APK en Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Recordatorios.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Recordatorios.apk \
+            --title "Recordatorios (APK Android)" \
+            --notes "Última versión compilada automáticamente. Descarga Recordatorios.apk desde el móvil e instálalo (hay que permitir instalar apps desconocidas para el navegador)."

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2456d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Recordatorios</title>
+<style>
+  :root { --bg:#f4f5f8; --card:#fff; --ink:#1b2030; --mute:#6a7288; --line:#e3e6ee; --acc:#2456d6; --red:#c62828;
+          --fr:#2456d6; --es:#c0392b; --mus:#1f8f4e; --school:#b36b00; --id:#2456d6; --coche:#e07a00; --seg:#7b3fc4; --cita:#17936b; --otro:#6a7288; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--ink); font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--acc); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:1.15rem; margin:0; flex:1; }
+  main { padding:12px 12px 110px; max-width:760px; margin:0 auto; }
+  nav.tabs { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:5; }
+  nav.tabs button { flex:1; border:0; background:none; padding:9px 2px 8px; font-size:.74rem; color:var(--mute); display:flex; flex-direction:column; align-items:center; gap:1px; }
+  nav.tabs button span.i { font-size:1.35rem; line-height:1.2; }
+  nav.tabs button.on { color:var(--acc); font-weight:700; }
+  .fab { position:fixed; right:16px; bottom:calc(70px + env(safe-area-inset-bottom)); width:56px; height:56px; border-radius:50%; border:0; background:var(--acc); color:#fff; font-size:2rem; box-shadow:0 4px 12px rgba(0,0,0,.25); z-index:6; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .ev { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-left:5px solid var(--otro); border-radius:10px; margin-bottom:8px; }
+  .ev .date { min-width:54px; text-align:center; line-height:1.1; }
+  .ev .date b { font-size:1.35rem; display:block; }
+  .ev .date small { color:var(--mute); text-transform:uppercase; font-size:.7rem; }
+  .ev .t { flex:1; min-width:0; }
+  .ev .t .n { font-weight:600; }
+  .ev .t .s { color:var(--mute); font-size:.85rem; }
+  .ev .when { text-align:right; font-size:.8rem; color:var(--mute); white-space:nowrap; }
+  .ev .when.hot { color:var(--red); font-weight:700; }
+  .ev.item { cursor:pointer; }
+  .ev.id{border-left-color:var(--id)} .ev.coche{border-left-color:var(--coche)} .ev.seg{border-left-color:var(--seg)} .ev.cita{border-left-color:var(--cita)} .ev.otro{border-left-color:var(--otro)}
+  .ev.fr{border-left-color:var(--fr)} .ev.es{border-left-color:var(--es)} .ev.mus{border-left-color:var(--mus)} .ev.school{border-left-color:var(--school)}
+  .ev.over { background:#fff1f0; }
+  h2 { font-size:.9rem; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:16px 4px 8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:99px; padding:5px 12px; font-size:.85rem; color:var(--ink); }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  input, select, textarea, button { font:inherit; }
+  input[type=text], input[type=date], input[type=time], input[type=number], select, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  label.f { display:block; font-size:.8rem; color:var(--mute); margin:10px 0 3px; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 14px; color:var(--ink); }
+  .btn.pri { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.del { color:var(--red); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  dialog { border:0; border-radius:14px; padding:16px; width:min(94vw,460px); max-height:92vh; overflow:auto; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .cal-head b { font-size:1.05rem; text-transform:capitalize; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .grid .dow { text-align:center; font-size:.72rem; color:var(--mute); padding:3px 0; }
+  .day { position:relative; aspect-ratio:1/1.05; border-radius:8px; background:#fff; border:1px solid var(--line); padding:3px; font-size:.85rem; display:flex; flex-direction:column; align-items:center; cursor:pointer; }
+  .day.out { opacity:.35; }
+  .day.today { border:2px solid var(--acc); font-weight:700; }
+  .day.sel { background:#eaf0ff; }
+  .day.vac { background:#fff4de; }
+  .day .dots { display:flex; gap:2px; margin-top:auto; flex-wrap:wrap; justify-content:center; }
+  .dot { width:7px; height:7px; border-radius:50%; }
+  .set { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .set:last-child { border-bottom:0; }
+  .set small { color:var(--mute); display:block; }
+  .sw { width:46px; height:26px; appearance:none; background:#c8ccd8; border-radius:99px; position:relative; border:0; flex:none; }
+  .sw:checked { background:var(--acc); }
+  .sw::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.15s; }
+  .sw:checked::after { left:23px; }
+  .note { color:var(--mute); font-size:.84rem; }
+  .banner { background:#fff6e0; border:1px solid #f0d9a0; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:.9rem; }
+  .empty { color:var(--mute); text-align:center; padding:26px 10px; }
+  .ok { color:var(--mus); }
+</style>
+</head>
+<body>
+<header><h1 id="titulo">Recordatorios</h1><button class="btn" id="hoyBtn" style="display:none">Hoy</button></header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="Añadir">+</button>
+<nav class="tabs" id="tabs">
+  <button data-t="agenda" class="on"><span class="i">📋</span>Agenda</button>
+  <button data-t="cal"><span class="i">🗓️</span>Calendario</button>
+  <button data-t="papeles"><span class="i">📁</span>Papeles</button>
+  <button data-t="ajustes"><span class="i">⚙️</span>Ajustes</button>
+</nav>
+
+<dialog id="dlg"><form method="dialog" id="form">
+  <h3 id="dlgTitle" style="margin:0 0 4px">Nuevo recordatorio</h3>
+  <label class="f">Plantilla rápida</label>
+  <select id="f_tpl"></select>
+  <label class="f">Título</label>
+  <input type="text" id="f_title" required placeholder="Ej. Renovar carte de séjour">
+  <label class="f">Tipo</label>
+  <select id="f_cat">
+    <option value="id">Identidad y residencia</option>
+    <option value="coche">Coche</option>
+    <option value="seg">Seguros y contratos</option>
+    <option value="cita">Cita o trámite</option>
+    <option value="otro">Otro</option>
+  </select>
+  <div class="row">
+    <div style="flex:1"><label class="f">Fecha (caducidad o cita)</label><input type="date" id="f_date" required></div>
+    <div style="flex:1"><label class="f">Hora (opcional)</label><input type="time" id="f_time"></div>
+  </div>
+  <label class="f">Se repite</label>
+  <select id="f_rep"><option value="none">No</option><option value="yearly">Cada año</option><option value="monthly">Cada mes</option></select>
+  <label class="f">Avisarme con antelación</label>
+  <div class="chips" id="f_offs"></div>
+  <label class="f">Notas</label>
+  <textarea id="f_notes" rows="3" placeholder="Nº de documento, dirección, teléfono…"></textarea>
+  <div class="row" style="margin-top:14px">
+    <button type="button" class="btn del" id="f_del" style="display:none">Eliminar</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" id="f_cancel">Cancelar</button>
+    <button type="submit" class="btn pri">Guardar</button>
+  </div>
+</form></dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
