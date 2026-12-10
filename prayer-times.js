@@ -63,7 +63,8 @@
    * opts: { lat, lng, tz (horas, offset UTC de la fecha), year, month, day,
    *         fajrAngle, ishaAngle, ishaMinutes, asr: 'standard'|'hanafi',
    *         highLats: 'angle'|'middle'|'seventh'|'none',
-   *         sunriseAngle (def 0.833), maghribMinutes (def 1: minutos sumados a la puesta) }
+   *         sunriseAngle (def 0.833), maghribMinutes (def 1: minutos sumados a la puesta),
+   *         imsakAngle (ángulo del hilo blanco / inicio del ayuno; opcional) }
    * Devuelve horas decimales locales (NaN si no existe) para cada oración.
    */
   function compute(o) {
@@ -86,10 +87,11 @@
     }
 
     // Aproximación inicial y refinamiento (como PrayTimes: 2 iteraciones)
-    var t = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, sunset: 18, isha: 18 };
+    var t = { imsak: 5, fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, sunset: 18, isha: 18 };
     var r;
     for (var i = 0; i < 2; i++) {
       r = {
+        imsak: o.imsakAngle ? angleTime(o.imsakAngle, t.imsak, true) : NaN,
         fajr: angleTime(o.fajrAngle, t.fajr, true),
         sunrise: angleTime(sunriseAngle, t.sunrise, true),
         dhuhr: midDay(t.dhuhr),
@@ -117,6 +119,10 @@
       if (!isNaN(r.sunrise) && !isNaN(r.sunset)) {
         var pf = portion(o.fajrAngle);
         if (isNaN(r.fajr) || tdiff(r.fajr, r.sunrise) > pf) r.fajr = r.sunrise - pf;
+        if (o.imsakAngle) {
+          var pm = portion(o.imsakAngle);
+          if (isNaN(r.imsak) || tdiff(r.imsak, r.sunrise) > pm) r.imsak = r.sunrise - pm;
+        }
         if (!o.ishaMinutes) {
           var pi = portion(o.ishaAngle);
           if (isNaN(r.isha) || tdiff(r.sunset, r.isha) > pi) r.isha = r.sunset + pi;

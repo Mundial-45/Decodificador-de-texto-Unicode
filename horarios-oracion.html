@@ -58,7 +58,7 @@
   <p class="sub">Con los mismos métodos y ángulos que ofrece MAWAQIT a las mezquitas, más ajustes en minutos para igualar los de tu mezquita.</p>
 
   <div class="note">
-    Maghrib se calcula como la puesta de sol más 1 minuto de margen de seguridad (en todo el mundo). Salida y puesta del Sol verificadas contra NOAA, ephem y astral (diferencia máxima de unos 3 segundos). MAWAQIT no impone un único cálculo: cada mezquita elige un método (ángulos de Fajr e Isha), o introduce su propio calendario, y puede añadir ajustes en minutos.
+    El Imsak (aparición del hilo blanco) se calcula con su propio ángulo, 15° por defecto: las observaciones a simple vista de varios estudios dan unos 14-15° (hasta 14,7° como media), lo que es anterior al Fajr de 12°. Maghrib se calcula como la puesta de sol más 1 minuto de margen de seguridad (en todo el mundo). Salida y puesta del Sol verificadas contra NOAA, ephem y astral (diferencia máxima de unos 3 segundos). MAWAQIT no impone un único cálculo: cada mezquita elige un método (ángulos de Fajr e Isha), o introduce su propio calendario, y puede añadir ajustes en minutos.
     Para obtener <strong>exactamente</strong> los horarios de tu mezquita, elige el método que ella use y, si hace falta, ajusta los minutos hasta que coincidan con su pantalla MAWAQIT.
     Esta página no se conecta a MAWAQIT: calcula los horarios con las mismas fórmulas astronómicas.
   </div>
@@ -105,6 +105,10 @@
         <label for="date">Fecha</label>
         <input id="date" type="date">
       </div>
+      <div>
+        <label for="cimsak">Hilo blanco / Imsak (°)</label>
+        <input id="cimsak" type="number" step="0.1" value="15">
+      </div>
     </div>
     <div class="row angles hidden" id="custom-angles">
       <div><label for="cfajr">Ángulo Fajr (°)</label><input id="cfajr" type="number" step="0.1" value="18"></div>
@@ -148,6 +152,7 @@
     RU: 'russia', US: 'isna', CA: 'isna' };
 
   var PRAYERS = [
+    { key: 'imsak', label: 'Imsak · hilo blanco (ظهور الخيط الأبيض)', minor: true },
     { key: 'fajr', label: 'Fajr' },
     { key: 'sunrise', label: 'Salida del sol (Chourouq)', minor: true },
     { key: 'dhuhr', label: 'Dhuhr' },
@@ -170,7 +175,7 @@
     var adj = {};
     PRAYERS.forEach(function (p) { var el = $('adj-' + p.key); if (el) adj[p.key] = parseInt(el.value, 10) || 0; });
     return { place: place, method: $('method').value, asr: $('asr').value, highlats: $('highlats').value,
-      cfajr: $('cfajr').value, cisha: $('cisha').value, cishamin: $('cishamin').value, adj: adj };
+      cimsak: $('cimsak').value, cfajr: $('cfajr').value, cisha: $('cisha').value, cishamin: $('cishamin').value, adj: adj };
   }
 
   // ---- UI inicial ----
@@ -183,7 +188,7 @@
     var tr = document.createElement('tr'); if (p.minor) tr.className = 'minor';
     var td1 = document.createElement('td'); td1.textContent = p.label;
     var td2 = document.createElement('td'); td2.className = 'adj';
-    if (!p.minor || p.key === 'sunrise') {
+    if (!p.minor || p.key === 'sunrise' || p.key === 'imsak') {
       var inp = document.createElement('input'); inp.type = 'number'; inp.step = '1'; inp.value = '0'; inp.id = 'adj-' + p.key;
       inp.addEventListener('input', function () { render(); save(); });
       td2.appendChild(inp);
@@ -203,6 +208,7 @@
     if (saved.highlats) $('highlats').value = saved.highlats;
     if (saved.cfajr) $('cfajr').value = saved.cfajr;
     if (saved.cisha) $('cisha').value = saved.cisha;
+    if (saved.cimsak) $('cimsak').value = saved.cimsak;
     if (saved.cishamin) $('cishamin').value = saved.cishamin;
     if (saved.adj) Object.keys(saved.adj).forEach(function (k) { var el = $('adj-' + k); if (el) el.value = saved.adj[k]; });
     if (saved.place) setPlace(saved.place, false);
@@ -295,7 +301,7 @@
     var tz;
     try { tz = tzOffsetHours(place.tz, dv[0], dv[1], dv[2]); } catch (e) { tz = Math.round(place.lng / 15); }
     var r = PT.compute({ lat: place.lat, lng: place.lng, tz: tz, year: dv[0], month: dv[1], day: dv[2],
-      fajrAngle: fajrA, ishaAngle: ishaA, ishaMinutes: ishaMin, asr: $('asr').value, highLats: $('highlats').value });
+      fajrAngle: fajrA, ishaAngle: ishaA, ishaMinutes: ishaMin, imsakAngle: parseFloat($('cimsak').value) || 0, asr: $('asr').value, highLats: $('highlats').value });
 
     var lines = [place.name + ' — ' + $('date').value + ' — ' + m.name];
     var vals = {};
@@ -328,7 +334,7 @@
       (isNaN(r.fajr) || isNaN(r.isha) ? ' Aviso: en esta latitud/fecha el sol no alcanza ese ángulo; revisa la opción de latitudes altas.' : '');
   }
 
-  ['method', 'asr', 'highlats', 'date', 'cfajr', 'cisha', 'cishamin'].forEach(function (id) {
+  ['method', 'asr', 'highlats', 'date', 'cfajr', 'cisha', 'cishamin', 'cimsak'].forEach(function (id) {
     $(id).addEventListener('input', function () { if (id === 'method') updateMethodUI(); render(); save(); });
   });
 
