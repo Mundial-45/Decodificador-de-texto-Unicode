@@ -58,7 +58,7 @@
   <p class="sub">Con los mismos métodos y ángulos que ofrece MAWAQIT a las mezquitas, más ajustes en minutos para igualar los de tu mezquita.</p>
 
   <div class="note">
-    El Imsak (aparición del hilo blanco) se calcula con su propio ángulo, 15° por defecto: las observaciones a simple vista de varios estudios dan unos 14-15° (hasta 14,7° como media), lo que es anterior al Fajr de 12°. Maghrib se calcula como la puesta de sol más 1 minuto de margen de seguridad (en todo el mundo). Salida y puesta del Sol verificadas contra NOAA, ephem y astral (diferencia máxima de unos 3 segundos). MAWAQIT no impone un único cálculo: cada mezquita elige un método (ángulos de Fajr e Isha), o introduce su propio calendario, y puede añadir ajustes en minutos.
+    El Imsak (precaución antes del hilo blanco) se resta del Fajr según su ángulo: 12° → 20 min, 14° → 15 min, 15° → 10 min, 18° → 5 min (para otros ángulos, el más cercano); puedes forzar los minutos en el campo de Imsak. Maghrib se calcula como la puesta de sol más 1 minuto de margen de seguridad (en todo el mundo). Salida y puesta del Sol verificadas contra NOAA, ephem y astral (diferencia máxima de unos 3 segundos). MAWAQIT no impone un único cálculo: cada mezquita elige un método (ángulos de Fajr e Isha), o introduce su propio calendario, y puede añadir ajustes en minutos.
     Para obtener <strong>exactamente</strong> los horarios de tu mezquita, elige el método que ella use y, si hace falta, ajusta los minutos hasta que coincidan con su pantalla MAWAQIT.
     Esta página no se conecta a MAWAQIT: calcula los horarios con las mismas fórmulas astronómicas.
   </div>
@@ -106,8 +106,8 @@
         <input id="date" type="date">
       </div>
       <div>
-        <label for="cimsak">Hilo blanco / Imsak (°)</label>
-        <input id="cimsak" type="number" step="0.1" value="15">
+        <label for="cimsak">Imsak: minutos antes del Fajr (vacío = automático)</label>
+        <input id="cimsak" type="number" step="1" min="0" placeholder="auto">
       </div>
     </div>
     <div class="row angles hidden" id="custom-angles">
@@ -152,7 +152,7 @@
     RU: 'russia', US: 'isna', CA: 'isna' };
 
   var PRAYERS = [
-    { key: 'imsak', label: 'Imsak · hilo blanco (ظهور الخيط الأبيض)', minor: true },
+    { key: 'imsak', label: 'Imsak (إمساك)', minor: true },
     { key: 'fajr', label: 'Fajr' },
     { key: 'sunrise', label: 'Salida del sol (Chourouq)', minor: true },
     { key: 'dhuhr', label: 'Dhuhr' },
@@ -208,7 +208,7 @@
     if (saved.highlats) $('highlats').value = saved.highlats;
     if (saved.cfajr) $('cfajr').value = saved.cfajr;
     if (saved.cisha) $('cisha').value = saved.cisha;
-    if (saved.cimsak) $('cimsak').value = saved.cimsak;
+    if (saved.cimsak != null) $('cimsak').value = saved.cimsak;
     if (saved.cishamin) $('cishamin').value = saved.cishamin;
     if (saved.adj) Object.keys(saved.adj).forEach(function (k) { var el = $('adj-' + k); if (el) el.value = saved.adj[k]; });
     if (saved.place) setPlace(saved.place, false);
@@ -288,6 +288,16 @@
   }
 
   // ---- Cálculo y pintado ----
+  // Regla de Imsak: 12° → 20 min, 14° → 15 min, 15° → 10 min, 18° → 5 min antes del Fajr
+  // (para otros ángulos se usa el más cercano; en empate, el de más margen).
+  function imsakMinutes(angle) {
+    var IMSAK_RULE = [[12, 20], [14, 15], [15, 10], [18, 5]];
+    var ov = $('cimsak').value;
+    if (ov !== '' && !isNaN(parseFloat(ov))) return Math.max(0, parseFloat(ov));
+    var best = IMSAK_RULE[0];
+    IMSAK_RULE.forEach(function (r) { if (Math.abs(r[0] - angle) < Math.abs(best[0] - angle)) best = r; });
+    return best[1];
+  }
   function render() {
     if (!place) return;
     var dv = $('date').value.split('-').map(Number);
@@ -301,7 +311,7 @@
     var tz;
     try { tz = tzOffsetHours(place.tz, dv[0], dv[1], dv[2]); } catch (e) { tz = Math.round(place.lng / 15); }
     var r = PT.compute({ lat: place.lat, lng: place.lng, tz: tz, year: dv[0], month: dv[1], day: dv[2],
-      fajrAngle: fajrA, ishaAngle: ishaA, ishaMinutes: ishaMin, imsakAngle: parseFloat($('cimsak').value) || 0, asr: $('asr').value, highLats: $('highlats').value });
+      fajrAngle: fajrA, ishaAngle: ishaA, ishaMinutes: ishaMin, asr: $('asr').value, highLats: $('highlats').value });
 
     var lines = [place.name + ' — ' + $('date').value + ' — ' + m.name];
     var vals = {};
@@ -309,9 +319,13 @@
       var adjEl = $('adj-' + p.key);
       var adj = adjEl ? (parseInt(adjEl.value, 10) || 0) : 0;
       var h = r[p.key];
+      if (p.key === 'imsak') h = NaN;
       if (h != null && !isNaN(h)) h += adj / 60;
       vals[p.key] = h;
     });
+    // Imsak = Fajr (ya ajustado) menos unos minutos que dependen del ángulo de Fajr
+    var imOff = imsakMinutes(fajrA);
+    if (!isNaN(vals.fajr)) vals.imsak = vals.fajr - imOff / 60 + ((parseInt(($('adj-imsak') || {}).value, 10) || 0) / 60);
     // Medianoche y último tercio se derivan de Maghrib y Fajr ya ajustados
     if (!isNaN(vals.maghrib) && !isNaN(vals.fajr)) {
       var nl = ((vals.fajr - vals.maghrib) % 24 + 24) % 24;
