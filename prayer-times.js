@@ -38,28 +38,40 @@
     return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
   }
 
+  // Posición del Sol con las series de Meeus usadas por la calculadora de NOAA
+  // (precisión de unos pocos segundos en salida y puesta).
   function sunPosition(jd) {
-    var D = jd - 2451545.0;
-    var g = fixAngle(357.529 + 0.98560028 * D);
-    var q = fixAngle(280.459 + 0.98564736 * D);
-    var L = fixAngle(q + 1.915 * sin(g) + 0.020 * sin(2 * g));
-    var e = 23.439 - 0.00000036 * D;
-    var RA = atan2(cos(e) * sin(L), cos(L)) / 15;
-    return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - fixHour(RA) };
+    var jc = (jd - 2451545.0) / 36525;
+    var gml = fixAngle(280.46646 + jc * (36000.76983 + jc * 0.0003032));
+    var gma = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+    var ecc = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+    var ctr = sin(gma) * (1.914602 - jc * (0.004817 + 0.000014 * jc)) +
+              sin(2 * gma) * (0.019993 - 0.000101 * jc) + sin(3 * gma) * 0.000289;
+    var om = 125.04 - 1934.136 * jc;
+    var app = gml + ctr - 0.00569 - 0.00478 * sin(om);
+    var me = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60;
+    var oc = me + 0.00256 * cos(om);
+    var decl = asin(sin(oc) * sin(app));
+    var vy = tan(oc / 2) * tan(oc / 2);
+    var eqtMin = 4 * R2D * (vy * sin(2 * gml) - 2 * ecc * sin(gma) +
+      4 * ecc * vy * sin(gma) * cos(2 * gml) - 0.5 * vy * vy * sin(4 * gml) -
+      1.25 * ecc * ecc * sin(2 * gma));
+    return { decl: decl, eqt: eqtMin / 60 };
   }
 
   /*
    * opts: { lat, lng, tz (horas, offset UTC de la fecha), year, month, day,
    *         fajrAngle, ishaAngle, ishaMinutes, asr: 'standard'|'hanafi',
    *         highLats: 'angle'|'middle'|'seventh'|'none',
-   *         sunriseAngle (def 0.833) }
+   *         sunriseAngle (def 0.833), maghribMinutes (def 1: minutos sumados a la puesta) }
    * Devuelve horas decimales locales (NaN si no existe) para cada oración.
    */
   function compute(o) {
     var jd = julian(o.year, o.month, o.day) - o.lng / (15 * 24);
     var sunriseAngle = o.sunriseAngle != null ? o.sunriseAngle : 0.833;
 
-    function pos(t) { return sunPosition(jd + (o.noonSun === false ? t : 12) / 24); }
+    // Por defecto el Sol se evalúa en el instante de cada evento (como NOAA); noonSun:true lo evalúa al mediodía
+    function pos(t) { return sunPosition(jd + (o.noonSun === true ? 12 : t) / 24); }
     function midDay(t) { return fixHour(12 - pos(t).eqt); }
     function angleTime(angle, t, ccw) {
       var decl = pos(t).decl;
@@ -111,9 +123,11 @@
         }
       }
     }
-    if (o.ishaMinutes && !isNaN(r.sunset)) r.isha = r.sunset + o.ishaMinutes / 60;
+    if (o.ishaMinutes && !isNaN(r.sunset)) r.isha = r.sunset + (o.maghribMinutes != null ? o.maghribMinutes : 1) / 60 + o.ishaMinutes / 60;
 
-    r.maghrib = r.sunset;
+    // Maghrib = puesta de sol + margen de seguridad (por defecto 1 minuto, para todo el mundo)
+    var mgMin = o.maghribMinutes != null ? o.maghribMinutes : 1;
+    r.maghrib = isNaN(r.sunset) ? NaN : r.sunset + mgMin / 60;
     // Último tercio y medianoche
     if (!isNaN(r.maghrib) && !isNaN(r.fajr)) {
       var nightLen = fixHour(r.fajr - r.maghrib);
