@@ -147,9 +147,11 @@
   var lastText = '';
 
   // Sugerencia de método por país (solo una sugerencia inicial)
-  var COUNTRY_METHOD = { FR: 'france', BE: 'france', DZ: 'ministry', MA: 'ministry', TN: 'ministry', TR: 'ministry',
-    SA: 'ummqura', EG: 'egypt', PK: 'karachi', IN: 'karachi', BD: 'karachi', KW: 'kuwait', IR: 'tehran',
-    RU: 'russia', US: 'isna', CA: 'isna' };
+  var COUNTRY_METHOD = { FR: 'france', BE: 'france', MA: 'morocco', DZ: 'ministry', TN: 'tunisia', TR: 'diyanet',
+    SA: 'ummqura', YE: 'ummqura', AE: 'dubai', QA: 'qatar', BH: 'gulf', OM: 'gulf', KW: 'kuwait',
+    EG: 'egypt', SD: 'egypt', SY: 'egypt', IQ: 'egypt', JO: 'egypt', LB: 'egypt', PS: 'egypt', LY: 'egypt',
+    PK: 'karachi', IN: 'karachi', BD: 'karachi', AF: 'karachi', MY: 'jakim', BN: 'jakim', SG: 'singapore', ID: 'indonesia',
+    IR: 'tehran', RU: 'russia', US: 'isna', CA: 'isna' };
 
   var PRAYERS = [
     { key: 'imsak', label: 'Imsak (إمساك)', minor: true },
@@ -260,6 +262,8 @@
     $('place-meta').textContent = p.region + ' · lat ' + p.lat.toFixed(3) + ', lon ' + p.lng.toFixed(3) + ' · ' + p.tz;
     if (suggest && p.cc && COUNTRY_METHOD[p.cc]) msel.value = COUNTRY_METHOD[p.cc];
     else if (suggest) msel.value = 'mwl';
+    var auto = suggest ? (p.cc && COUNTRY_METHOD[p.cc] ? PT.METHODS[COUNTRY_METHOD[p.cc]].name : PT.METHODS.mwl.name) : null;
+    if (auto) $('place-meta').textContent += ' · método automático del país: ' + auto;
     updateMethodUI(); render(); save();
   }
 
